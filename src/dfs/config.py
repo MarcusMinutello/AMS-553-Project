@@ -35,6 +35,14 @@ class Config:
     n_select_fields: int = 50             # selection: fields x draws scenarios
     n_select_draws: int = 100
 
+    # --- methods comparison (run_methods.py) ---
+    n_gen_fields: int = 20                # generation scenarios: fields x draws
+    n_gen_draws: int = 50
+    mv_lambda_grid: tuple = tuple(round(0.01 * i, 2) for i in range(21))   # paper: 0, 0.01, ..., 0.20
+    cvar_lambda_grid: tuple = tuple(round(0.1 * i, 1) for i in range(11))  # 0, 0.1, ..., 1.0
+    cvar_alpha: float = 0.95              # U-CVaR tail for candidate generation
+    cvar_random_starts: int = 60          # random restarts of the mean-CVaR ascent
+
     # --- out-of-sample test ---
     n_test_fields: int = 200
     n_test_draws: int = 10                # "splitting": outcome draws per field

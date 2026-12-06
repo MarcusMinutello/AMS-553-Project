@@ -1,0 +1,51 @@
+[   9.0s] generation: 1000 scenarios, G mean 148.9 sd 20.0
+[   9.0s] check PASS: player means equal projections  max diff 7.11e-15
+[   9.0s] check PASS: lineup SD: exact covariance vs generation sample  median rel. diff 0.022, max 0.087
+[  22.2s] check PASS: mean-variance lambda=0 is max projection  
+[  22.2s] check PASS: mean-variance optimum >= every field lineup's objective, all lambdas  9999 field lineups
+[  22.2s] paper: 21 lambdas -> 9 distinct lineups
+[  48.6s] check PASS: mean-CVaR lambda=0 is max projection  
+[  48.6s] check PASS: mean-CVaR optimum >= every field lineup and paper candidate, all lambdas  10008 reference lineups
+[  48.6s] ours: 11 lambdas -> 3 distinct lineups
+[  74.6s] selection: 5000 contests (50 fields x 100 draws), 11 distinct lineups
+               method  lambda  objective   proj     sd   cov_G   roi    se  p_top01  chosen
+Paper (mean-variance)    0.00    102.730 102.73 21.551 201.253 3.109 0.568    0.008   False
+Paper (mean-variance)    0.01    103.349 102.73 21.551 201.253 3.109 0.568    0.008   False
+Paper (mean-variance)    0.02    104.008 102.66 21.317 193.509 2.816 0.547    0.007   False
+Paper (mean-variance)    0.03    104.708 101.32 23.015 208.368 2.225 0.471    0.006   False
+Paper (mean-variance)    0.04    106.206 100.01 22.933 185.501 2.753 0.440    0.007   False
+Paper (mean-variance)    0.05    107.874  97.35 22.808 154.852 3.144 0.521    0.010    True
+Paper (mean-variance)    0.06    109.979  97.35 22.808 154.852 3.144 0.521    0.010    True
+Paper (mean-variance)    0.07    112.164  93.81 20.987  89.131 1.978 0.410    0.006   False
+Paper (mean-variance)    0.08    114.800  88.85 20.767  53.446 2.166 0.456    0.006   False
+Paper (mean-variance)    0.09    118.043  88.85 20.767  53.446 2.166 0.456    0.006   False
+Paper (mean-variance)    0.10    121.287  88.85 20.767  53.446 2.166 0.456    0.006   False
+Paper (mean-variance)    0.11    124.531  88.85 20.767  53.446 2.166 0.456    0.006   False
+Paper (mean-variance)    0.12    127.775  88.85 20.767  53.446 2.166 0.456    0.006   False
+Paper (mean-variance)    0.13    131.064  85.23 21.074  45.782 1.685 0.443    0.006   False
+Paper (mean-variance)    0.14    134.590  85.23 21.074  45.782 1.685 0.443    0.006   False
+Paper (mean-variance)    0.15    138.115  85.23 21.074  45.782 1.685 0.443    0.006   False
+Paper (mean-variance)    0.16    141.641  85.23 21.074  45.782 1.685 0.443    0.006   False
+Paper (mean-variance)    0.17    145.181  83.99 20.294  25.956 0.788 0.394    0.004   False
+Paper (mean-variance)    0.18    148.781  83.99 20.294  25.956 0.788 0.394    0.004   False
+Paper (mean-variance)    0.19    152.380  83.99 20.294  25.956 0.788 0.394    0.004   False
+Paper (mean-variance)    0.20    155.980  83.99 20.294  25.956 0.788 0.394    0.004   False
+     Ours (mean-CVaR)    0.00    102.730 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.10     91.754 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.20     80.777 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.30     69.801 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.40     58.824 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.50     47.848 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.60     36.871 102.73 21.551 201.253 3.109 0.568    0.008    True
+     Ours (mean-CVaR)    0.70     26.340 100.82 21.348 189.982 2.364 0.414    0.007   False
+     Ours (mean-CVaR)    0.80     15.700 100.82 21.348 189.982 2.364 0.414    0.007   False
+     Ours (mean-CVaR)    0.90      6.589  98.98 22.481 200.780 1.381 0.218    0.005   False
+     Ours (mean-CVaR)    1.00     -3.676  98.98 22.481 200.780 1.381 0.218    0.005   False
+             strategy  lambda_star    roi     se  p_cash  p_top1  p_top01   proj      sd  has_stack  diff_vs_paper  diff_vs_paper_se  diff_vs_maxproj  diff_vs_maxproj_se
+Paper (mean-variance)         0.05 3.1436 0.5209  0.3612  0.0474   0.0096  97.35 22.8077       True         0.0000            0.0000           0.0343              0.7627
+     Ours (mean-CVaR)         0.00 3.1093 0.5681  0.4654  0.0496   0.0080 102.73 21.5509       True        -0.0343            0.7627           0.0000              0.0000
+       Max projection          NaN 3.1093 0.5681  0.4654  0.0496   0.0080 102.73 21.5509       True        -0.0343            0.7627           0.0000              0.0000
+Paper (mean-variance)    TM1_RB1; TM1_TE1; TM2_TE2; TM3_WR4; TM4_QB1; TM4_RB2; TM4_WR1; TM4_WR2; TM4_DST
+Ours (mean-CVaR)         TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+Max projection           TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+[  74.7s] done: 6/6 checks passed
