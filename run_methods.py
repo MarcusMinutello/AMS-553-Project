@@ -2,9 +2,11 @@
 mean-upside-CVaR extension, with each method's best lambda chosen by simulated expected
 payout, estimated both by crude Monte Carlo (the paper) and by importance sampling (ours).
 
-    python run_methods.py              # full run (about 6-8 minutes)
-    python run_methods.py --quick      # smoke test
-    python run_methods.py --is-pilot   # rerun the pilot that chose the IS settings
+    python run_methods.py                   # full run, lognormal scores (about 4 minutes)
+    python run_methods.py --scores normal   # same with normal scores -> results_methods_normal/
+    python run_methods.py --quick           # smoke test
+    python run_methods.py --is-pilot        # rerun the pilot that chose the IS settings
+Step 4 (out-of-sample test, repeated selection) is run_experiments.py, which reads these outputs.
 
 Field: the paper's Algorithm 1 only (no sharks), 10,000 opponents.
 Separate random streams, so nothing is chosen on the data used to build it:
@@ -19,7 +21,7 @@ Separate random streams, so nothing is chosen on the data used to build it:
   truth      (cfg.seed_is + 1): a large crude run, used only to check the estimates
                                 and to name the truly best candidate.
   pilot      (cfg.seed_is + 2): --is-pilot only.
-  test       (cfg.seed_test):   not used yet (step 4, out-of-sample evaluation).
+  test       (cfg.seed_test):   run_experiments.py only (step 4).
 G is the score needed for the top 0.1% of the field (10th best of 10,000 opponents).
 
 Outputs in results_methods/: candidates.csv, selection.csv, checks.csv, run_info.json
@@ -39,7 +41,7 @@ from dfs.config import Config  # noqa: E402
 from dfs.contest import Contest  # noqa: E402
 from dfs.field import FieldModel, lineup_has_stack  # noqa: E402
 from dfs.importance import MixtureIS, field_relative_direction  # noqa: E402
-from dfs.methods import (cov_with, lognormal_moments, mean_cvar_ascent,  # noqa: E402
+from dfs.methods import (cov_with, mean_cvar_ascent,  # noqa: E402
                          mean_cvar_exact, mean_cvar_values, mv_lineup)
 from dfs.optimize import LineupMILP, lineup_scores, unique_lineups  # noqa: E402
 from dfs.outcomes import OutcomeModel  # noqa: E402
@@ -61,7 +63,7 @@ def key(lineup):
     return " ".join(map(str, lineup))
 
 
-def main(quick: bool, out: str, exact_check: bool):
+def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     OUT = Path(__file__).parent / out
     OUT.mkdir(exist_ok=True)
     cfg = Config()
@@ -73,7 +75,8 @@ def main(quick: bool, out: str, exact_check: bool):
 
     slate = build_slate(cfg.n_teams, cfg.seed_slate)
     R = build_correlation(slate)
-    om = OutcomeModel(slate, R)
+    om = OutcomeModel(slate, R, scores)
+    log(f"player scores: {scores}")
     fm = FieldModel(slate, cfg)
     lm = LineupMILP(slate, cfg)
     O = cfg.n_opponents
@@ -98,7 +101,7 @@ def main(quick: bool, out: str, exact_check: bool):
     D, G = np.concatenate(D), np.concatenate(G)
     log(f"generation: {len(G)} scenarios, G mean {G.mean():.1f} sd {G.std():.1f}")
 
-    mu, Sigma = lognormal_moments(om)
+    mu, Sigma = om.moments()
     sigma_dG = cov_with(D, G)
     check("player means equal projections", np.allclose(mu, slate["proj"].to_numpy()),
           f"max diff {np.abs(mu - slate['proj'].to_numpy()).max():.2e}")
@@ -297,7 +300,7 @@ def main(quick: bool, out: str, exact_check: bool):
     cand.to_csv(OUT / "candidates.csv", index=False)
     chosen.to_csv(OUT / "selection.csv", index=False)
     pd.DataFrame(checks).to_csv(OUT / "checks.csv", index=False)
-    json.dump({"quick": quick, "n_opponents": O, "shark_frac": cfg.shark_frac,
+    json.dump({"quick": quick, "scores": scores, "n_opponents": O, "shark_frac": cfg.shark_frac,
                "generation_scenarios": int(len(G)), "selection_contests": int(nf * nd),
                "truth_contests": int(ntf * ntd),
                "mv_lambda_grid": list(cfg.mv_lambda_grid),
@@ -331,7 +334,7 @@ def is_pilot(out: Path):
     cand = pd.read_csv(out / "candidates.csv")
     L = unique_lineups([np.array(k.split(), int) for k in cand["lineup"]])
     contest = Contest(cfg, cfg.n_opponents + 1)
-    g = om.s * np.exp(om.m)
+    g = om.grad0
 
     def own_direction(lineup, field):
         a = np.zeros(om.P); a[lineup] = g[lineup]
@@ -372,13 +375,16 @@ def is_pilot(out: Path):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--out", default="results_methods")
+    ap.add_argument("--scores", choices=("lognormal", "normal"), default="lognormal")
+    ap.add_argument("--out", default=None,
+                    help="output folder (default results_methods, or results_methods_normal)")
     ap.add_argument("--exact-check", action="store_true",
                     help="also run the slow exact mean-CVaR MILP (4 min per lambda, 3 lambdas)")
     ap.add_argument("--is-pilot", action="store_true",
                     help="only rerun the pilot that chose the IS settings (needs candidates.csv; ~3 min)")
     a = ap.parse_args()
+    out = a.out or ("results_methods" if a.scores == "lognormal" else "results_methods_normal")
     if a.is_pilot:
-        is_pilot(Path(__file__).parent / a.out)
+        is_pilot(Path(__file__).parent / out)
     else:
-        main(a.quick, a.out, a.exact_check)
+        main(a.quick, out, a.exact_check, a.scores)

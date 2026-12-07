@@ -18,7 +18,7 @@ def field_relative_direction(om, lineup, field) -> np.ndarray:
     """Unit shift direction that raises our lineup's score relative to the average
     field lineup. a = d(our score)/dZ - d(mean field score)/dZ at Z = 0; moving Z's
     mean by t * R a / sqrt(a' R a) raises the linearized gap a'Z by t standard deviations."""
-    g = om.s * np.exp(om.m)
+    g = om.grad0
     a = -np.bincount(np.asarray(field).ravel(), minlength=om.P) / len(field) * g
     a[lineup] += g[lineup]
     return om.R @ a / np.sqrt(a @ om.R @ a)

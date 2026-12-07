@@ -47,6 +47,11 @@ class Config:
     is_pi0: float = 0.2                   # share of draws from the untilted model
     n_truth_fields: int = 400             # large crude run used to check the IS estimates
     n_truth_draws: int = 100
+    # step 4 (run_experiments.py)
+    n_final_test_fields: int = 400        # A: out-of-sample test contests = fields x draws
+    n_final_test_draws: int = 100
+    n_rep_selections: int = 50            # B: independent repeats of the selection step
+    rep_budget_fields: tuple = (5, 10, 20)  # B: selection budgets, in fields of n_select_draws draws
 
     # --- out-of-sample test ---
     n_test_fields: int = 200

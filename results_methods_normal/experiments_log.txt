@@ -1,0 +1,101 @@
+[   0.0s] normal scores: 8 distinct candidates, strategies: Paper (mean-variance), Ours (mean-upside-CVaR), Paper (mean-variance) + IS, Ours (mean-upside-CVaR) + IS, Max projection
+[  20.7s] test field 50/400
+[  42.6s] test field 100/400
+[  63.7s] test field 150/400
+[  84.8s] test field 200/400
+[ 105.9s] test field 250/400
+[ 126.9s] test field 300/400
+[ 148.1s] test field 350/400
+[ 169.1s] test field 400/400
+[ 169.1s] test: 40000 contests (400 fields x 100 draws), 200 typical field lineups per field
+[ 178.8s] repeat 1/50
+[ 188.5s] repeat 2/50
+[ 198.1s] repeat 3/50
+[ 208.0s] repeat 4/50
+[ 218.1s] repeat 5/50
+[ 228.0s] repeat 6/50
+[ 238.2s] repeat 7/50
+[ 248.2s] repeat 8/50
+[ 257.8s] repeat 9/50
+[ 267.4s] repeat 10/50
+[ 277.0s] repeat 11/50
+[ 287.1s] repeat 12/50
+[ 297.3s] repeat 13/50
+[ 307.3s] repeat 14/50
+[ 317.3s] repeat 15/50
+[ 327.7s] repeat 16/50
+[ 337.4s] repeat 17/50
+[ 347.4s] repeat 18/50
+[ 358.0s] repeat 19/50
+[ 368.0s] repeat 20/50
+[ 378.4s] repeat 21/50
+[ 388.3s] repeat 22/50
+[ 398.4s] repeat 23/50
+[ 408.2s] repeat 24/50
+[ 418.2s] repeat 25/50
+[ 428.1s] repeat 26/50
+[ 438.5s] repeat 27/50
+[ 449.2s] repeat 28/50
+[ 458.8s] repeat 29/50
+[ 468.5s] repeat 30/50
+[ 478.1s] repeat 31/50
+[ 487.7s] repeat 32/50
+[ 497.3s] repeat 33/50
+[ 507.3s] repeat 34/50
+[ 517.2s] repeat 35/50
+[ 527.5s] repeat 36/50
+[ 537.9s] repeat 37/50
+[ 547.5s] repeat 38/50
+[ 557.5s] repeat 39/50
+[ 567.5s] repeat 40/50
+[ 577.5s] repeat 41/50
+[ 587.6s] repeat 42/50
+[ 597.9s] repeat 43/50
+[ 607.9s] repeat 44/50
+[ 617.8s] repeat 45/50
+[ 627.7s] repeat 46/50
+[ 637.7s] repeat 47/50
+[ 648.1s] repeat 48/50
+[ 658.3s] repeat 49/50
+[ 668.2s] repeat 50/50
+   test_pay  test_cash  test_top1  test_top01  test_se  test_roi  check_payout  check_se  ref_payout  ref_se    proj                             methods
+0     5.296      0.471      0.063       0.011    0.214     4.296         5.353     0.228       5.324   0.156  102.73  Paper lambda 0 / Ours lambda 0-0.2
+1     5.125      0.471      0.065       0.011    0.190     4.125         5.077     0.202       5.101   0.139  102.36              Paper lambda 0.01-0.03
+2     5.898      0.427      0.064       0.013    0.225     4.898         5.917     0.233       5.907   0.162  100.14              Paper lambda 0.04-0.05
+3     6.234      0.402      0.065       0.015    0.263     5.234         6.159     0.254       6.197   0.183   98.90              Paper lambda 0.06-0.08
+4     5.677      0.394      0.060       0.013    0.248     4.677         5.573     0.237       5.625   0.171   98.51                   Paper lambda 0.09
+5     4.376      0.282      0.042       0.010    0.220     3.376         4.442     0.221       4.409   0.156   91.38                Paper lambda 0.1-0.2
+6     4.867      0.466      0.061       0.011    0.180     3.867         4.978     0.197       4.922   0.133  102.54                 Ours lambda 0.3-0.8
+7     5.034      0.401      0.058       0.012    0.214     4.034         5.052     0.217       5.043   0.153   98.98                   Ours lambda 0.9-1
+                    strategy  lambda_star  payout  payout_se     roi  roi_lo  roi_hi  p_cash  p_top1  p_top01   proj  p_vs_theory
+       Paper (mean-variance)         0.04  5.8976     0.2247  4.8976  4.4558  5.3393  0.4267  0.0641   0.0132 100.14          NaN
+     Ours (mean-upside-CVaR)         0.00  5.2959     0.2137  4.2959  3.8758  4.7160  0.4710  0.0628   0.0111 102.73          NaN
+  Paper (mean-variance) + IS         0.06  6.2344     0.2633  5.2344  4.7167  5.7521  0.4024  0.0647   0.0146  98.90          NaN
+Ours (mean-upside-CVaR) + IS         0.00  5.2959     0.2137  4.2959  3.8758  4.7160  0.4710  0.0628   0.0111 102.73          NaN
+              Max projection          NaN  5.2959     0.2137  4.2959  3.8758  4.7160  0.4710  0.0628   0.0111 102.73          NaN
+        Typical field lineup          NaN  0.8523     0.0039 -0.1477 -0.1554 -0.1400  0.1996  0.0100   0.0010    NaN       0.5589
+                    strategy                    vs  same_lineup    diff  diff_se  diff_lo  diff_hi  p_value  p_holm
+     Ours (mean-upside-CVaR) Paper (mean-variance)        False -0.6017   0.3052  -1.2017  -0.0017   0.0494  0.0987
+  Paper (mean-variance) + IS Paper (mean-variance)        False  0.3368   0.3065  -0.2658   0.9395   0.2725  0.2725
+Ours (mean-upside-CVaR) + IS Paper (mean-variance)        False -0.6017   0.3052  -1.2017  -0.0017   0.0494  0.0987
+              Max projection Paper (mean-variance)        False -0.6017   0.3052  -1.2017  -0.0017   0.0494  0.0987
+       Paper (mean-variance)        Max projection        False  0.6017   0.3052   0.0017   1.2017   0.0494  0.0987
+     Ours (mean-upside-CVaR)        Max projection         True     NaN      NaN      NaN      NaN      NaN     NaN
+  Paper (mean-variance) + IS        Max projection        False  0.9385   0.3403   0.2695   1.6075   0.0061  0.0182
+Ours (mean-upside-CVaR) + IS        Max projection         True     NaN      NaN      NaN      NaN      NaN     NaN
+       Paper (mean-variance)  Typical field lineup        False  5.0453   0.2245   4.6040   5.4866   0.0000  0.0000
+              Max projection  Typical field lineup        False  4.4436   0.2138   4.0234   4.8639   0.0000  0.0000
+                 method  budget_contests estimator  p_best  p_best_se  mean_ref_payout  mean_ref_payout_se  mean_regret                                                                  picks  is_minus_crude  is_minus_crude_se  is_minus_crude_p
+  Paper (mean-variance)              500  crude MC    0.30      0.065            5.599               0.084        0.598  0.06-0.08: 15; 0.04-0.05: 11; 0.01-0.03: 8; 0.1-0.2: 6; 0: 5; 0.09: 5             NaN                NaN               NaN
+  Paper (mean-variance)              500        IS    0.28      0.063            5.648               0.071        0.549 0.06-0.08: 14; 0.04-0.05: 13; 0.01-0.03: 12; 0: 6; 0.09: 3; 0.1-0.2: 2           0.049              0.105             0.642
+Ours (mean-upside-CVaR)              500  crude MC    0.32      0.066            5.087               0.024        0.237                                      0.3-0.8: 19; 0-0.2: 16; 0.9-1: 15             NaN                NaN               NaN
+Ours (mean-upside-CVaR)              500        IS    0.48      0.071            5.149               0.025        0.175                                      0-0.2: 24; 0.9-1: 14; 0.3-0.8: 12           0.062              0.033             0.066
+  Paper (mean-variance)             1000  crude MC    0.28      0.063            5.713               0.068        0.483  0.06-0.08: 14; 0.04-0.05: 14; 0.09: 9; 0: 6; 0.01-0.03: 4; 0.1-0.2: 3             NaN                NaN               NaN
+  Paper (mean-variance)             1000        IS    0.46      0.070            5.934               0.046        0.262              0.06-0.08: 23; 0.04-0.05: 17; 0.09: 4; 0: 3; 0.01-0.03: 3           0.221              0.080             0.008
+Ours (mean-upside-CVaR)             1000  crude MC    0.28      0.063            5.069               0.024        0.256                                      0.3-0.8: 22; 0-0.2: 14; 0.9-1: 14             NaN                NaN               NaN
+Ours (mean-upside-CVaR)             1000        IS    0.48      0.071            5.142               0.026        0.182                                      0-0.2: 24; 0.3-0.8: 15; 0.9-1: 11           0.073              0.035             0.043
+  Paper (mean-variance)             2000  crude MC    0.32      0.066            5.759               0.058        0.438 0.06-0.08: 16; 0: 11; 0.04-0.05: 11; 0.09: 9; 0.01-0.03: 2; 0.1-0.2: 1             NaN                NaN               NaN
+  Paper (mean-variance)             2000        IS    0.46      0.070            5.948               0.044        0.249                    0.06-0.08: 23; 0.04-0.05: 18; 0.09: 5; 0.01-0.03: 4           0.189              0.068             0.008
+Ours (mean-upside-CVaR)             2000  crude MC    0.38      0.069            5.106               0.025        0.218                                      0-0.2: 19; 0.3-0.8: 18; 0.9-1: 13             NaN                NaN               NaN
+Ours (mean-upside-CVaR)             2000        IS    0.42      0.070            5.130               0.025        0.195                                      0-0.2: 21; 0.9-1: 16; 0.3-0.8: 13           0.023              0.035             0.511
+[ 668.2s] done

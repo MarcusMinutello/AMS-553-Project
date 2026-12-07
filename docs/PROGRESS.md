@@ -1,6 +1,6 @@
 # Final-report progress tracker
 
-**Deadline:** final report due **Wednesday, Dec 9, 5:00 PM**, emailed to the instructor (PDF preferred). At least 4 pages and at most about 8; it must open with a summary of the problem and the results.
+**Deadline:** final report due **Wednesday, Dec 9, 5:00 PM**, emailed to the instructor (PDF preferred). At least 4 pages; the team decided (Dec 7) to stay under 10; it must open with a summary of the problem and the results.
 
 **Status key:** ✅ done · 🔄 in progress · ⬜ not started
 
@@ -18,12 +18,12 @@
 
 | Step | What | Status |
 |---|---|---|
-| 0 | Paper's field by default; option for **normal** player scores (same means, SDs, correlations) | 🔄 field done (`run_methods.py` turns sharks off); normal option ⬜ |
+| 0 | Paper's field by default; option for **normal** player scores (same means, SDs, correlations) | ✅ `--scores normal` in `run_methods.py` and `run_experiments.py` |
 | 1 | **Paper's method:** mean–variance candidates over λ = 0, 0.01, …, 0.20; best λ by Monte Carlo expected payout | ✅ |
 | 2 | **Extension (i):** mean–upside-CVaR candidates over λ = 0, 0.1, …, 1.0 | ✅ |
 | 3 | **Extension (ii):** importance sampling to estimate expected payout when picking the best λ | ✅ |
-| 4 | Experiments: out-of-sample comparison, does IS pick better, normal vs. lognormal | ⬜ |
-| 5 | Report | 🔄 summary and sections 1–4 drafted |
+| 4 | Experiments: out-of-sample comparison, does IS pick better, normal vs. lognormal | ✅ (optional α = 0.99 check not done) |
+| 5 | Report | 🔄 full draft, 9 pages, no TO DO markers left; final read-through pending |
 
 ## Done
 
@@ -80,12 +80,57 @@
   - In this run, both estimators picked each method's truly best candidate. Whether IS picks better *more often* needs repeated selections (Step 4, experiment B).
   - Early hint: the paper's λ = 0.05 lineup ($4.10) beats max projection ($3.58) in the large run. Step 4's out-of-sample test will check whether that difference is significant.
 
-### Report (`report/report.tex` → `report/report.pdf`, 7 pages so far)
+### Report (`report/report.tex` → `report/report.pdf`, 9 pages, complete draft)
 
 - Summary, 1 Introduction, 2 Simulation model (slate, player scores, opponents, payouts, design, validation), 3 Lineup construction (both methods, the ascent proof, Table 1, checks).
 - 4 Importance sampling for selection: estimator, shift direction, defensive mixture and its weight bound, pilot tuning, results, Table 2 (all 11 candidates: crude vs IS vs the 40,000-contest check run), the crude-SE caution, and which λ is chosen.
   - Two extra numbers computed for it: across the 11 candidates, IS estimates are closer to the check run (RMSE $0.33 vs $0.57) and rank them more like it (Spearman 0.90 vs 0.68).
 - Red **[TO DO]** markers show everything still to fill in.
+
+### Step 0 (rest): normal player scores
+
+- `OutcomeModel(..., marginal="normal")`: X = μ + σZ with the same means, SDs and correlations, and the same random numbers Z as the lognormal model.
+- `python run_methods.py --scores normal` writes steps 1–3 to `results_methods_normal/` (9/9 checks pass).
+  - 6 distinct mean–variance and 3 mean–upside-CVaR candidates (8 distinct lineups in all).
+  - The field's winning score G is lower and steadier: mean 141 (SD 11) against 149 (SD 20) with lognormal scores.
+  - IS variance reduction: median 4.8× (2.4×–6.3×).
+- The lognormal rerun after this change reproduced `results_methods/` exactly.
+
+### Step 4: experiments (`run_experiments.py`; results in `results_methods/` and `results_methods_normal/`)
+
+All payouts are per $1 entered.
+**A. Out-of-sample test:** 40,000 new contests (400 fields × 100 draws) plus 200 typical field lineups per field. Comparisons are paired, clustered by field, with a Holm correction. Files: `test_strategies.csv`, `test_paired.csv`, `test_candidates.csv`.
+
+| Strategy | Lognormal: λ, payout (ROI) | Normal: λ, payout (ROI) |
+|---|---|---|
+| Paper (crude MC) | 0.05: $3.84 (+284%) | 0.04: $5.90 (+490%) |
+| Paper + IS | 0.05: same lineup | 0.06: $6.23 (+523%) |
+| Ours and Ours + IS | 0 = max projection: $3.59 (+259%) | 0 = max projection: $5.30 (+430%) |
+| Typical field lineup | $0.855 (−14.5%, CI −15.3% to −13.8%) | $0.852 (−14.8%) |
+
+- **Lognormal:** paper vs max projection +$0.24 (SE 0.23), p = 0.29, **not significant**. IS and crude chose the same lineups.
+- **Normal:**
+  - Paper + IS vs max projection: +$0.94 (SE 0.34), Holm p = 0.018, **significant**.
+  - Paper (crude) vs max projection: +$0.60, p = 0.049, Holm p = 0.099.
+  - Paper + IS vs paper: +$0.34, p = 0.27.
+- **Typical entry:** consistent with the theoretical −15% (p = 0.26 lognormal, 0.56 normal). This replaces the old −16.2% figure.
+- Mean–upside-CVaR never beats max projection: its selected lineup **is** max projection in both score models.
+
+**B. Does IS pick better?** 50 independent repeats of the selection step at budgets of 500 / 1,000 / 2,000 contests. Each pick is scored by its reference payout: 80,000 contests (check run + test run), neither used for selection. Files: `repeated_picks.csv`, `repeated_summary.csv`.
+
+| Paper's method | 500 | 1,000 | 2,000 |
+|---|---|---|---|
+| Lognormal: P(pick best), crude → IS | 20% → 50% | 38% → 58% | 50% → 70% |
+| Lognormal: payout gain from IS | +$0.37 (p < 0.001) | +$0.24 (p = 0.002) | +$0.11 (p = 0.06) |
+| Normal: P(pick best), crude → IS | 30% → 28% | 28% → 46% | 32% → 46% |
+| Normal: payout gain from IS | +$0.05 (p = 0.64) | +$0.22 (p = 0.008) | +$0.19 (p = 0.008) |
+
+- With lognormal scores, IS at 1,000 contests ($3.75) beats crude MC at 2,000 ($3.70).
+- For mean–upside-CVaR the gain is small (+$0.02 to +$0.09; p = 0.04 at best). Its candidates are close in value: max projection $3.58 vs the λ ≥ 0.9 lineup $3.46 (lognormal), so picking the "wrong" one costs little.
+
+**C. Skewness (lognormal vs normal):**
+- Mean–upside-CVaR showed no advantage under either score model.
+- The paper's method beats max projection by more under normal scores, the assumption it is derived under: +$0.60 to $0.94, against +$0.24 (not significant) with lognormal scores.
 
 ### Earlier work still used
 
@@ -94,11 +139,8 @@
 
 ## Still to do
 
-### Step 0 (remaining)
-- ⬜ Normal player-score option (X = μ + σZ), so extension (iii) can be tested.
-
-### Step 4: experiments
-- ⬜ **A. Main comparison** on 2,000 new test contests (200 fields × 10 draws), for both lognormal and normal player scores:
+### Step 4: experiments (done; kept for reference)
+- ✅ **A. Main comparison** (run on 40,000 test contests rather than the planned 2,000, which would have had SEs near $0.75), for both lognormal and normal player scores:
 
   | Strategy | Candidates | Selection |
   |---|---|---|
@@ -110,16 +152,17 @@
   | Benchmark | typical field lineup | — |
 
   Report ROI, cash, top-1% and top-0.1% rates; paired tests against the paper and against max projection, clustered by field, with a Holm correction.
-- ⬜ **B. Does IS pick better lineups?** Repeat selection about 50 times at equal budgets (500 / 1,000 / 2,000 draws). Measure how often each estimator picks the truly best candidate, and its average shortfall.
-- ⬜ **C. Skewness:** does upside-CVaR's advantage (if any) appear only with lognormal scores?
+- ✅ **B. Does IS pick better lineups?** Repeat selection about 50 times at equal budgets (500 / 1,000 / 2,000 draws). Measure how often each estimator picks the truly best candidate, and its average shortfall.
+- ✅ **C. Skewness:** does upside-CVaR's advantage (if any) appear only with lognormal scores?
 - ⬜ Optional sensitivity check: α = 0.99 for mean–upside-CVaR.
 
 ### Step 5: report
-- ✅ Section 4: importance sampling for selection (one red TO DO left: experiment B results)
-- ⬜ Section 5: results (one main table, one or two figures)
-- ⬜ Section 6: conclusions and limitations
-- ⬜ Fill in the summary's results; re-confirm the −16.2% check with the final run
-- ⬜ Keep it at **8 pages or fewer**. Already 7 pages with Sections 5–6 still empty, so expect to trim Sections 2–4
+- ✅ Section 4: importance sampling for selection
+- ✅ Section 5: results (Table 3 out-of-sample test, Table 4 repeated selection, Figure 1 from `make_report_figures.py`, 5.3 normal vs. lognormal)
+- ✅ Section 6: conclusions and limitations
+- ✅ Summary results filled in; validation now −14.5% (CI −15.3% to −13.8%); Section 2.4 says 40,000 test contests; normal marginals described in 2.2
+- ✅ Length: **under 10 pages** (decided Dec 7; was 8). Now 9 pages, using 0.9-inch margins, compact headings and a smaller bibliography font
+- ⬜ Final read-through by the team
 - ⬜ Email the PDF before **Dec 9, 5:00 PM**
 
 ## Schedule
@@ -127,6 +170,6 @@
 | Day | Work |
 |---|---|
 | Sun, Dec 6 | ✅ Steps 1–3, report draft (summary, sections 1–3) |
-| Mon, Dec 7 | Normal option; Step 4 runs (Section 4 of the report ✅ done early) |
-| Tue, Dec 8 | Step 4 runs and figures; Sections 4–6 |
+| Mon, Dec 7 | ✅ Normal option; ✅ Step 4 runs (Section 4 of the report ✅ done early) |
+| Tue, Dec 8 | ✅ Sections 5–6 drafted early (Dec 7); team read-through and edits |
 | Wed, Dec 9 | Final edits; submit before 5 PM |

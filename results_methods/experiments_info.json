@@ -1,0 +1,17 @@
+{
+  "scores": "lognormal",
+  "quick": false,
+  "test_contests": 40000,
+  "test_fields": 400,
+  "typical_lineups_per_field": 200,
+  "n_rep_selections": 50,
+  "rep_budgets_contests": [
+    500,
+    1000,
+    2000
+  ],
+  "best_by_ref": {
+    "Paper (mean-variance)": "1 7 18 26 30 32 33 34 39",
+    "Ours (mean-upside-CVaR)": "7 11 20 21 26 33 54 59 77"
+  }
+}
