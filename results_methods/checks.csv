@@ -3,5 +3,8 @@ player means equal projections,True,max diff 7.11e-15
 lineup SD: exact covariance vs generation sample,True,"median rel. diff 0.022, max 0.087"
 mean-variance lambda=0 is max projection,True,
 "mean-variance optimum >= every field lineup's objective, all lambdas",True,9999 field lineups
-mean-CVaR lambda=0 is max projection,True,
-"mean-CVaR optimum >= every field lineup and paper candidate, all lambdas",True,10008 reference lineups
+mean-upside-CVaR lambda=0 is max projection,True,
+"mean-upside-CVaR optimum >= every field lineup and paper candidate, all lambdas",True,10008 reference lineups
+IS weights average 1,True,mean 1.0166 (SE 0.0119)
+IS estimates agree with the large crude run (all |z| < 3),True,max |z| 2.07 over 11 lineups
+"crude estimates agree with the large crude run (all |z| < 3, crude SE from the large run)",True,max |z| 2.60; with the crude run's own SE 3.98

@@ -4,6 +4,7 @@
   "shark_frac": 0.0,
   "generation_scenarios": 1000,
   "selection_contests": 5000,
+  "truth_contests": 40000,
   "mv_lambda_grid": [
     0.0,
     0.01,
@@ -43,6 +44,11 @@
   "cvar_alpha": 0.95,
   "cvar_random_starts": 60,
   "G_mean": 148.89940287520236,
-  "checks_passed": 6,
-  "checks_total": 6
+  "is_tilt": 2.0,
+  "is_pi0": 0.2,
+  "is_mean_weight": 1.01657767253509,
+  "is_ess_frac": 0.5209535735223274,
+  "is_var_reduction_median": 2.7829744437197377,
+  "checks_passed": 9,
+  "checks_total": 9
 }

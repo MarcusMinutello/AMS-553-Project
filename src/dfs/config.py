@@ -42,6 +42,11 @@ class Config:
     cvar_lambda_grid: tuple = tuple(round(0.1 * i, 1) for i in range(11))  # 0, 0.1, ..., 1.0
     cvar_alpha: float = 0.95              # U-CVaR tail for candidate generation
     cvar_random_starts: int = 60          # random restarts of the mean-CVaR ascent
+    # importance sampling for selection (step 3); chosen by the pilot (run_methods.py --is-pilot)
+    is_tilt: float = 2.0                  # shift size t, in SDs of our score minus the field average
+    is_pi0: float = 0.2                   # share of draws from the untilted model
+    n_truth_fields: int = 400             # large crude run used to check the IS estimates
+    n_truth_draws: int = 100
 
     # --- out-of-sample test ---
     n_test_fields: int = 200
