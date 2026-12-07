@@ -1,4 +1,4 @@
-"""Candidate lineups for the paper's method and for our mean-CVaR extension.
+"""Candidate lineups for the paper's method and for our mean-upside-CVaR extension.
 
 Paper (Haugh & Singal 2019, Algorithm 4: top-heavy contest, single entry). For each
 lambda in a grid,
@@ -10,7 +10,7 @@ x_i x_j becomes a continuous y_ij with McCormick rows (only the rows the sign of
 objective coefficient needs). The best lambda is then chosen by simulated expected
 payout (done by the driver, run_methods.py).
 
-Ours (mean-CVaR). For each lambda in a grid,
+Ours (mean-upside-CVaR). For each lambda in a grid,
     w_lambda = argmax_w  (1 - lambda) w'mu + lambda * U-CVaR_alpha(w' delta_s - G_s),
 over generation scenarios s, where G_s is the top-0.1% field score in the same
 scenario. U-CVaR is the average of the best k = (1 - alpha) S values. Maximizing an
@@ -28,14 +28,7 @@ from scipy.sparse import csr_matrix, hstack as sp_hstack, vstack as sp_vstack
 from .optimize import LineupMILP
 
 
-# ---------------------------------------------------------------- moments
-def lognormal_moments(om) -> tuple[np.ndarray, np.ndarray]:
-    """Exact mean and covariance of points = exp(m + s Z), Z ~ N(0, R)."""
-    mean = np.exp(om.m + 0.5 * om.s ** 2)
-    cov = np.outer(mean, mean) * (np.exp(np.outer(om.s, om.s) * om.R) - 1.0)
-    return mean, cov
-
-
+# ---------------------------------------------------------------- helpers
 def cov_with(points: np.ndarray, g: np.ndarray) -> np.ndarray:
     """Sample covariance of each column of points [S, P] with g [S]."""
     pc = points - points.mean(axis=0)
@@ -43,7 +36,7 @@ def cov_with(points: np.ndarray, g: np.ndarray) -> np.ndarray:
 
 
 def tail_k(n_scenarios: int, alpha: float) -> int:
-    """Number of scenarios in the upper (1 - alpha) tail; same rule as optimize.upper_cvar."""
+    """Number of scenarios in the upper (1 - alpha) tail."""
     return max(1, int(round((1 - alpha) * n_scenarios)))
 
 
@@ -99,7 +92,7 @@ def mv_lineup(lm: LineupMILP, mu, Sigma, sigma_dG, lam: float, tol: float = 1e-9
     return lineup, obj
 
 
-# ---------------------------------------------------------------- ours: mean-CVaR
+# ---------------------------------------------------------------- ours: mean-upside-CVaR
 def mean_cvar_values(lineups, mu, D, G, lam, alpha) -> np.ndarray:
     """(1 - lam) * mean + lam * U-CVaR_alpha(score - G) for each lineup [K, 9]."""
     lineups = np.atleast_2d(lineups)
@@ -157,7 +150,6 @@ def mean_cvar_exact(lm: LineupMILP, mu, D, G, lam, alpha, time_limit: float = 12
         lineup = lm.solve(mu)
         return lineup, float(mean_cvar_values(lineup, mu, D, G, 0.0, alpha)[0]), "lambda = 0", 0.0
     A, lo, hi = lm.base
-    nv = P + 2 * S
     top9 = -np.sort(-D, axis=1)[:, :lm.cfg.lineup_size].sum(axis=1)
     U = np.maximum(0.0, top9 - G)
     I = np.eye(S)

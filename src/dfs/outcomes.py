@@ -4,8 +4,6 @@ Z ~ MVN(0, R). Lognormal: points_i = exp(m_i + s_i Z_i), where (m_i, s_i) match 
 player's projected mean and SD (right-skewed, never negative). Normal: points_i =
 mu_i + sd_i Z_i, with the same means, SDs and latent correlations (symmetric). The same
 Z gives both, so the two score models share random numbers.
-Optional importance sampling: draw Z ~ MVN(theta, R) and return likelihood-ratio weights
-phi(Z; 0, R) / phi(Z; theta, R).
 """
 import numpy as np
 import pandas as pd
@@ -40,17 +38,7 @@ class OutcomeModel:
             return mean, np.outer(mean, mean) * (np.exp(np.outer(self.s, self.s) * self.R) - 1.0)
         return self.mean.copy(), np.outer(self.sd, self.sd) * self.R
 
-    def sample_z(self, n: int, rng: np.random.Generator, theta=None) -> tuple[np.ndarray, np.ndarray]:
+    def sample(self, n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+        """Returns (points[n, P], weights[n] = 1)."""
         Z = rng.standard_normal((n, self.P)) @ self.L.T
-        if theta is None:
-            return Z, np.ones(n)
-        Z = Z + theta
-        # log LR = -theta' R^-1 Z + 0.5 theta' R^-1 theta
-        a = self.Rinv @ theta
-        logw = -(Z @ a) + 0.5 * theta @ a
-        return Z, np.exp(logw)
-
-    def sample(self, n: int, rng: np.random.Generator, theta=None) -> tuple[np.ndarray, np.ndarray]:
-        """Returns (points[n, P], weights[n])."""
-        Z, w = self.sample_z(n, rng, theta)
-        return self.to_points(Z), w
+        return self.to_points(Z), np.ones(n)

@@ -132,10 +132,18 @@ All payouts are per $1 entered.
 - Mean–upside-CVaR showed no advantage under either score model.
 - The paper's method beats max projection by more under normal scores, the assumption it is derived under: +$0.60 to $0.94, against +$0.24 (not significant) with lognormal scores.
 
-### Earlier work still used
+### Repository cleanup (Dec 7)
 
-- Simulator check: a typical field lineup returns −16.2% (95% CI −19.4% to −13.1%) against the theoretical −15% (`results_nosharks/`).
-- Importance sampling for a single lineup's tail probability: 6× to 21× variance reduction (`results/is_*.csv`).
+- Removed everything the report doesn't use, all from the presentation-era pipeline:
+  - `run_all.py`, `make_figures.py` and `src/dfs/stats.py`
+  - the `results/` and `results_nosharks/` folders
+  - the "shark" field option, and the single-lineup importance-sampling study
+- These remain in git history (commit `1610fe9` and earlier).
+- Checks after the cleanup:
+  - Steps 1–3 reproduce every CSV byte for byte, under both score models.
+  - The quick Step 4 run is identical.
+- `run_methods.py` now also records field statistics (acceptance 9.6%, mean projection 89.3, R's smallest eigenvalue 0.115, 312 pairs). The report's field projection was updated from 89.0 to 89.3 to match.
+- `README.md` now documents how to reproduce the report.
 
 ## Still to do
 

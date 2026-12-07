@@ -1,7 +1,12 @@
 {
   "quick": false,
+  "scores": "lognormal",
   "n_opponents": 10000,
-  "shark_frac": 0.0,
+  "field_acceptance_rate": 0.09615749999999999,
+  "field_stack_rate": 0.30880815909972414,
+  "field_mean_projection": 89.27807420000002,
+  "corr_min_eigenvalue": 0.1152398931877821,
+  "corr_nonzero_pairs": 312,
   "generation_scenarios": 1000,
   "selection_contests": 5000,
   "truth_contests": 40000,

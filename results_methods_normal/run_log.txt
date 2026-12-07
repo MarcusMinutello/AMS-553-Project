@@ -1,19 +1,20 @@
 [   0.0s] player scores: normal
+[   7.5s] field: acceptance 0.096, mean projection 89.3; R min eigenvalue 0.115, 312 nonzero pairs
 [   7.5s] generation: 1000 scenarios, G mean 141.1 sd 10.9
 [   7.5s] check PASS: player means equal projections  max diff 0.00e+00
 [   7.5s] check PASS: lineup SD: exact covariance vs generation sample  median rel. diff 0.014, max 0.056
-[  15.7s] check PASS: mean-variance lambda=0 is max projection  
-[  15.7s] check PASS: mean-variance optimum >= every field lineup's objective, all lambdas  9999 field lineups
-[  15.7s] paper: 21 lambdas -> 6 distinct lineups
-[  34.4s] check PASS: mean-upside-CVaR lambda=0 is max projection  
-[  34.4s] check PASS: mean-upside-CVaR optimum >= every field lineup and paper candidate, all lambdas  10005 reference lineups
-[  34.4s] ours: 11 lambdas -> 3 distinct lineups
-[  57.8s] selection: 5000 contests (50 fields x 100 draws) per estimator, 8 distinct lineups
-[ 236.7s] truth run: 40000 crude contests (400 fields x 100 draws)
-[ 236.7s] check PASS: IS weights average 1  mean 1.0324 (SE 0.0163)
-[ 236.7s] check PASS: IS estimates agree with the large crude run (all |z| < 3)  max |z| 1.39 over 8 lineups
-[ 236.8s] check PASS: crude estimates agree with the large crude run (all |z| < 3, crude SE from the large run)  max |z| 2.25; with the crude run's own SE 2.95
-[ 236.8s] IS: effective sample size 0.47 of draws (min field 0.38); variance reduction median 4.77x, range 2.42x to 6.31x
+[  16.0s] check PASS: mean-variance lambda=0 is max projection  
+[  16.0s] check PASS: mean-variance optimum >= every field lineup's objective, all lambdas  9999 field lineups
+[  16.0s] paper: 21 lambdas -> 6 distinct lineups
+[  37.1s] check PASS: mean-upside-CVaR lambda=0 is max projection  
+[  37.1s] check PASS: mean-upside-CVaR optimum >= every field lineup and paper candidate, all lambdas  10005 reference lineups
+[  37.1s] ours: 11 lambdas -> 3 distinct lineups
+[  62.6s] selection: 5000 contests (50 fields x 100 draws) per estimator, 8 distinct lineups
+[ 237.8s] truth run: 40000 crude contests (400 fields x 100 draws)
+[ 237.9s] check PASS: IS weights average 1  mean 1.0324 (SE 0.0163)
+[ 237.9s] check PASS: IS estimates agree with the large crude run (all |z| < 3)  max |z| 1.39 over 8 lineups
+[ 237.9s] check PASS: crude estimates agree with the large crude run (all |z| < 3, crude SE from the large run)  max |z| 2.25; with the crude run's own SE 2.95
+[ 237.9s] IS: effective sample size 0.47 of draws (min field 0.38); variance reduction median 4.77x, range 2.42x to 6.31x
      proj  exp_payout     se  exp_payout_is  se_is  var_reduction  truth_payout  truth_se  z_is_vs_truth
 0   98.51       4.922  0.509          5.719  0.332          4.073         5.573     0.237          0.357
 1  102.36       3.714  0.415          5.099  0.275          4.331         5.077     0.202          0.062
@@ -34,4 +35,4 @@ Ours (mean-upside-CVaR)        TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_
 Paper (mean-variance) + IS     TM1_TE1; TM2_RB1; TM4_QB1; TM4_RB2; TM4_WR1; TM4_WR2; TM4_WR4; TM4_DST; TM8_TE2
 Ours (mean-upside-CVaR) + IS   TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
 Max projection                 TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
-[ 236.8s] done: 9/9 checks passed
+[ 237.9s] done: 9/9 checks passed

@@ -8,7 +8,7 @@ payout, estimated both by crude Monte Carlo (the paper) and by importance sampli
     python run_methods.py --is-pilot        # rerun the pilot that chose the IS settings
 Step 4 (out-of-sample test, repeated selection) is run_experiments.py, which reads these outputs.
 
-Field: the paper's Algorithm 1 only (no sharks), 10,000 opponents.
+Field: the paper's Algorithm 1, 10,000 opponents.
 Separate random streams, so nothing is chosen on the data used to build it:
   generation (cfg.seed_gen):    n_gen_fields x n_gen_draws scenarios. Used for
                                 Cov(points, G) in the paper's method and as the
@@ -64,10 +64,9 @@ def key(lineup):
 
 
 def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
-    OUT = Path(__file__).parent / out
-    OUT.mkdir(exist_ok=True)
+    OUT = Path(__file__).parent / out / ("quick" if quick else "")   # a smoke test never overwrites results
+    OUT.mkdir(parents=True, exist_ok=True)
     cfg = Config()
-    cfg.shark_frac = 0.0                       # the paper's field
     if quick:
         cfg.n_gen_fields, cfg.n_gen_draws = 5, 40
         cfg.n_select_fields, cfg.n_select_draws = 10, 50
@@ -90,8 +89,12 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     # ---------------- generation scenarios ----------------
     rng_gen = np.random.default_rng(cfg.seed_gen)
     D, G, ref_field = [], [], None
+    accept, stacked, field_proj = [], [], []
+    proj = slate["proj"].to_numpy(float)
     for f in range(cfg.n_gen_fields):
         field, _ = fm.generate(rng_gen)
+        accept.append(fm.acceptance_rate); stacked.append(fm.stack_rate)
+        field_proj.append(proj[field].sum(axis=1).mean())
         pts, _ = om.sample(cfg.n_gen_draws, rng_gen)
         F = lineup_scores(pts, field)
         G.append(-np.sort(-F, axis=0)[top_k - 1])
@@ -99,6 +102,13 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
         if f == 0:
             ref_field = np.unique(field, axis=0)          # reference lineups for the checks
     D, G = np.concatenate(D), np.concatenate(G)
+    field_stats = {"field_acceptance_rate": float(np.mean(accept)), "field_stack_rate": float(np.mean(stacked)),
+                   "field_mean_projection": float(np.mean(field_proj)),
+                   "corr_min_eigenvalue": float(np.linalg.eigvalsh(R).min()),
+                   "corr_nonzero_pairs": int((np.abs(np.triu(R, 1)) > 0).sum())}
+    log(f"field: acceptance {field_stats['field_acceptance_rate']:.3f}, mean projection "
+        f"{field_stats['field_mean_projection']:.1f}; R min eigenvalue {field_stats['corr_min_eigenvalue']:.3f}, "
+        f"{field_stats['corr_nonzero_pairs']} nonzero pairs")
     log(f"generation: {len(G)} scenarios, G mean {G.mean():.1f} sd {G.std():.1f}")
 
     mu, Sigma = om.moments()
@@ -300,7 +310,7 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     cand.to_csv(OUT / "candidates.csv", index=False)
     chosen.to_csv(OUT / "selection.csv", index=False)
     pd.DataFrame(checks).to_csv(OUT / "checks.csv", index=False)
-    json.dump({"quick": quick, "scores": scores, "n_opponents": O, "shark_frac": cfg.shark_frac,
+    json.dump({"quick": quick, "scores": scores, "n_opponents": O, **field_stats,
                "generation_scenarios": int(len(G)), "selection_contests": int(nf * nd),
                "truth_contests": int(ntf * ntd),
                "mv_lambda_grid": list(cfg.mv_lambda_grid),
@@ -327,7 +337,6 @@ def is_pilot(out: Path):
     direction, tilt size t and untilted share pi0, the variance reduction of the payout
     estimate for every candidate in results_methods/candidates.csv, at equal draws."""
     cfg = Config()
-    cfg.shark_frac = 0.0
     slate = build_slate(cfg.n_teams, cfg.seed_slate)
     om = OutcomeModel(slate, build_correlation(slate))
     fm = FieldModel(slate, cfg)

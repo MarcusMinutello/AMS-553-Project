@@ -9,10 +9,6 @@ Per field (contest):
      FLEX = the next-ranked RB/WR/TE, choosing the position with prob flex weights.
      If stacking, WR slot #1 is replaced by the QB's team WR1 (if not already chosen).
   3. Accept only lineups with salary in [B_lb, B]. Repeat until O accepted.
-
-Field mix: following the paper's observation that ~80% of DFS players are
-"minnows" and the rest "sharks", a fraction shark_frac of each field is drawn from a
-pool of optimizer-built lineups (noisy projections). Sharks can duplicate each other.
 """
 import numpy as np
 import pandas as pd
@@ -38,7 +34,6 @@ class FieldModel:
         self.qb_stack_wr = wr1.loc[slate.loc[self.idx["QB"], "team"]].to_numpy()
         self.acceptance_rate = np.nan
         self.stack_rate = np.nan
-        self.shark_pool = None
 
     def draw_ownership(self, rng: np.random.Generator) -> dict:
         k = self.cfg.dirichlet_kappa
@@ -72,27 +67,10 @@ class FieldModel:
         L = np.column_stack([qb, rb[:, :2], wrs, te[:, 0], flex, dst])
         return L, stack
 
-    def build_shark_pool(self, milp, rng: np.random.Generator, size: int | None = None):
-        """'Sharks' build lineups with an optimizer on their own noisy projections:
-        c = mu * exp(N(0, noise^2)) + lam * sd, lam ~ U(0, 1), QB-WR1 stack w.p. 1/2."""
-        size = size or self.cfg.shark_pool_size
-        mu = self.slate["proj"].to_numpy(float)
-        sd = self.slate["sd"].to_numpy(float)
-        pool = []
-        for _ in range(size):
-            c = mu * np.exp(rng.normal(0.0, self.cfg.shark_noise, len(mu))) + rng.uniform(0, 1) * sd
-            pool.append(milp.solve(c, stack=bool(rng.random() < 0.5)))
-        self.shark_pool = np.array(pool)
-        return self.shark_pool
-
-    def generate(self, rng: np.random.Generator, n_opponents=None, own=None, batch=None):
-        """Returns (lineups[O, 9] sorted pids, ownership dict used).
-        A fraction shark_frac of the field is drawn (with replacement) from the shark
-        pool, if one has been built; the rest are Algorithm-1 'minnows'."""
-        O_total = n_opponents or self.cfg.n_opponents
-        n_shark = int(round(self.cfg.shark_frac * O_total)) if self.shark_pool is not None else 0
-        O = O_total - n_shark
-        own = own if own is not None else self.draw_ownership(rng)
+    def generate(self, rng: np.random.Generator, n_opponents=None, batch=None):
+        """Returns (lineups[O, 9] sorted pids, ownership dict used)."""
+        O = n_opponents or self.cfg.n_opponents
+        own = self.draw_ownership(rng)
         batch = batch or max(4 * O, 20_000)
         lo, hi = self.cfg.salary_floor, self.cfg.salary_cap
         out, n_tried, n_stack = [], 0, 0
@@ -108,10 +86,6 @@ class FieldModel:
         lineups = np.sort(np.concatenate(out)[:O], axis=1)
         self.acceptance_rate = n_have / n_tried
         self.stack_rate = n_stack / n_have
-        if n_shark:
-            sharks = self.shark_pool[rng.integers(0, len(self.shark_pool), n_shark)]
-            lineups = np.concatenate([lineups, sharks])
-            lineups = lineups[rng.permutation(len(lineups))]
         return lineups, own
 
 

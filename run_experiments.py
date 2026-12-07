@@ -7,7 +7,7 @@
 Run run_methods.py (with the same --scores) first. Experiment C (does skewness matter?) is
 the comparison of the two score models' results.
 
-A. Out-of-sample test (stream cfg.seed_test): n_final_test_fields x n_final_test_draws new
+A. Out-of-sample test (stream cfg.seed_test): n_test_fields x n_test_draws new
    contests. Every distinct candidate, and so every strategy in selection.csv, plays the same
    contests (common random numbers), together with n_field_lineup_baseline held-out lineups
    per field drawn like the field (a typical entry). Comparisons are paired, computed on
@@ -81,9 +81,8 @@ def main(scores: str, folder: str, quick: bool):
     OUT = RES / "quick" if quick else RES
     OUT.mkdir(exist_ok=True)
     cfg = Config()
-    cfg.shark_frac = 0.0
     if quick:
-        cfg.n_final_test_fields, cfg.n_final_test_draws = 10, 20
+        cfg.n_test_fields, cfg.n_test_draws = 10, 20
         cfg.n_rep_selections, cfg.rep_budget_fields, cfg.n_select_draws = 3, (2, 4), 20
         cfg.n_field_lineup_baseline = 50
 
@@ -118,7 +117,7 @@ def main(scores: str, folder: str, quick: bool):
 
     # ============================ A: out-of-sample test ============================
     rng = np.random.default_rng(cfg.seed_test)
-    nf, nd, nb = cfg.n_final_test_fields, cfg.n_final_test_draws, cfg.n_field_lineup_baseline
+    nf, nd, nb = cfg.n_test_fields, cfg.n_test_draws, cfg.n_field_lineup_baseline
     pf = {k: np.zeros((K, nf)) for k in ("pay", "cash", "top1", "top01")}
     bf = {k: np.zeros(nf) for k in ("pay", "cash", "top1", "top01")}
     for f in range(nf):
