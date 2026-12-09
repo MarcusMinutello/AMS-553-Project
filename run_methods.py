@@ -3,8 +3,10 @@ mean-upside-CVaR extension, with each method's best lambda chosen by simulated e
 payout, estimated both by crude Monte Carlo (the paper) and by importance sampling (ours).
 
     python run_methods.py                   # full run, lognormal scores (about 4 minutes)
-    python run_methods.py --scores normal   # same with normal scores -> results_methods_normal/
+    python run_methods.py --scores normal   # same with normal scores -> results_normal/
     python run_methods.py --quick           # smoke test
+    python run_methods.py --opponents 100000  # larger field -> results_lognormal_100k/
+    python run_methods.py --payout mme2017  # real 2017 Millionaire Maker payouts -> results_lognormal_mme/
     python run_methods.py --is-pilot        # rerun the pilot that chose the IS settings
 Step 4 (out-of-sample test, repeated selection) is run_experiments.py, which reads these outputs.
 
@@ -24,7 +26,7 @@ Separate random streams, so nothing is chosen on the data used to build it:
   test       (cfg.seed_test):   run_experiments.py only (step 4).
 G is the score needed for the top 0.1% of the field (10th best of 10,000 opponents).
 
-Outputs in results_methods/: candidates.csv, selection.csv, checks.csv, run_info.json
+Outputs in results_lognormal/: candidates.csv, selection.csv, checks.csv, run_info.json
 (and is_pilot.csv, exact_check.csv from the optional flags).
 """
 import argparse
@@ -63,10 +65,13 @@ def key(lineup):
     return " ".join(map(str, lineup))
 
 
-def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
+def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal", opponents: int = None,
+         payout: str = "powerlaw"):
     OUT = Path(__file__).parent / out / ("quick" if quick else "")   # a smoke test never overwrites results
     OUT.mkdir(parents=True, exist_ok=True)
-    cfg = Config()
+    cfg = Config(payout=payout)
+    if opponents:
+        cfg.n_opponents = opponents
     if quick:
         cfg.n_gen_fields, cfg.n_gen_draws = 5, 40
         cfg.n_select_fields, cfg.n_select_draws = 10, 50
@@ -75,7 +80,7 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     slate = build_slate(cfg.n_teams, cfg.seed_slate)
     R = build_correlation(slate)
     om = OutcomeModel(slate, R, scores)
-    log(f"player scores: {scores}")
+    log(f"player scores: {scores}; field of {cfg.n_opponents:,} opponents; payout {cfg.payout}")
     fm = FieldModel(slate, cfg)
     lm = LineupMILP(slate, cfg)
     O = cfg.n_opponents
@@ -183,7 +188,7 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     keys = [key(l) for l in lineups]
     K = len(lineups)
     contest = Contest(cfg, O + 1)
-    n_paid, n_top1 = int(cfg.paid_frac * (O + 1)), int(round(0.01 * (O + 1)))
+    n_paid, n_top1 = int((contest.pay > 0).sum()), int(round(0.01 * (O + 1)))
 
     def play(field, pts):
         """Payout and rank of every candidate in each of the contests (field, pts[d])."""
@@ -310,7 +315,8 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     cand.to_csv(OUT / "candidates.csv", index=False)
     chosen.to_csv(OUT / "selection.csv", index=False)
     pd.DataFrame(checks).to_csv(OUT / "checks.csv", index=False)
-    json.dump({"quick": quick, "scores": scores, "n_opponents": O, **field_stats,
+    json.dump({"quick": quick, "scores": scores, "n_opponents": O, "payout": cfg.payout,
+               "first_prize": float(contest.pay[0]), "places_paid": n_paid, **field_stats,
                "generation_scenarios": int(len(G)), "selection_contests": int(nf * nd),
                "truth_contests": int(ntf * ntd),
                "mv_lambda_grid": list(cfg.mv_lambda_grid),
@@ -332,10 +338,21 @@ def main(quick: bool, out: str, exact_check: bool, scores: str = "lognormal"):
     log(f"done: {sum(c['passed'] for c in checks)}/{len(checks)} checks passed")
 
 
+def default_folder(scores: str, opponents: int = None, payout: str = "powerlaw") -> str:
+    """results_<scores>, with _mme for the real payout table and _<O/1000>k for a
+    field size other than the default."""
+    base = "results_lognormal" if scores == "lognormal" else "results_normal"
+    if payout != Config().payout:
+        base += "_mme"
+    if opponents and opponents != Config().n_opponents:
+        base += f"_{opponents // 1000}k"
+    return base
+
+
 def is_pilot(out: Path):
     """Pilot run (own random stream) that chose the IS settings in Config: for each shift
     direction, tilt size t and untilted share pi0, the variance reduction of the payout
-    estimate for every candidate in results_methods/candidates.csv, at equal draws."""
+    estimate for every candidate in results_lognormal/candidates.csv, at equal draws."""
     cfg = Config()
     slate = build_slate(cfg.n_teams, cfg.seed_slate)
     om = OutcomeModel(slate, build_correlation(slate))
@@ -386,14 +403,18 @@ if __name__ == "__main__":
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--scores", choices=("lognormal", "normal"), default="lognormal")
     ap.add_argument("--out", default=None,
-                    help="output folder (default results_methods, or results_methods_normal)")
+                    help="output folder (default results_lognormal, or results_normal)")
     ap.add_argument("--exact-check", action="store_true",
                     help="also run the slow exact mean-CVaR MILP (4 min per lambda, 3 lambdas)")
     ap.add_argument("--is-pilot", action="store_true",
                     help="only rerun the pilot that chose the IS settings (needs candidates.csv; ~3 min)")
+    ap.add_argument("--opponents", type=int, default=None,
+                    help="field size O (default 10,000 from Config); other sizes get their own folder")
+    ap.add_argument("--payout", choices=("powerlaw", "mme2017"), default="powerlaw",
+                    help="payout table; mme2017 = real 2017 Millionaire Maker (own folder, _mme)")
     a = ap.parse_args()
-    out = a.out or ("results_methods" if a.scores == "lognormal" else "results_methods_normal")
+    out = a.out or default_folder(a.scores, a.opponents, a.payout)
     if a.is_pilot:
         is_pilot(Path(__file__).parent / out)
     else:
-        main(a.quick, out, a.exact_check, a.scores)
+        main(a.quick, out, a.exact_check, a.scores, a.opponents, a.payout)

@@ -12,7 +12,7 @@
 | Selection criterion | **Expected payout** (as in the paper). Upside CVaR is used only to *build* candidates |
 | Name of our objective | **Mean–upside-CVaR** (CVaR normally means the *worst* outcomes; ours averages the best) |
 | Report format | LaTeX in `report/`, compiled to PDF |
-| Out of scope | Multi-entry portfolios (the paper's Algorithms 6–7); 100,000-opponent runs |
+| Out of scope | Multi-entry portfolios (the paper's Algorithms 6–7) |
 
 ## Plan and status
 
@@ -27,7 +27,7 @@
 
 ## Done
 
-### Steps 1–2: candidate lineups (`src/dfs/methods.py`, `run_methods.py`, results in `results_methods/`)
+### Steps 1–2: candidate lineups (`src/dfs/methods.py`, `run_methods.py`, results in `results_lognormal/`)
 
 - **Paper's method** (Haugh & Singal, Algorithm 4): maximize mean + λ(variance − 2 × covariance with G), where G is the top-0.1% field score.
   - Solved exactly by rewriting each product of two players as a linear constraint (312 correlated pairs), in under a second per λ.
@@ -57,10 +57,10 @@
   - 20% of draws come from the untilted model. The rest are split across the candidates, each shifted 2 SDs toward weeks where *that candidate's players beat the field's average players*.
   - Each draw is weighted by nominal density ÷ mixture density. That's unbiased for every candidate at once, and weights are capped at 5.
   - Opponent fields aren't tilted (opponents pick before the games), so the same fields are reused.
-- **Settings chosen by a pilot** (`--is-pilot`, own random seed, saved in `results_methods/is_pilot.csv`):
+- **Settings chosen by a pilot** (`--is-pilot`, own random seed, saved in `results_lognormal/is_pilot.csv`):
   - Shifting toward "our players minus the field" beat "our players only" in every pairing.
   - Tilt sizes 1.5–2.5 performed about the same. t = 2.0 keeps a 52% effective sample size, against 39% for t = 2.5.
-- **Results** (full run, `results_methods/candidates.csv`):
+- **Results** (full run, `results_lognormal/candidates.csv`):
   - Variance reduction for **every** candidate: median **2.8×**, range 1.3× to 6.6×.
   - These figures compare against the crude SE implied by a 40,000-contest run. Crude SEs from only 50 fields understate the uncertainty, because payouts are driven by rare big wins.
   - Effective sample size: 52% of draws.
@@ -90,13 +90,13 @@
 ### Step 0 (rest): normal player scores
 
 - `OutcomeModel(..., marginal="normal")`: X = μ + σZ with the same means, SDs and correlations, and the same random numbers Z as the lognormal model.
-- `python run_methods.py --scores normal` writes steps 1–3 to `results_methods_normal/` (9/9 checks pass).
+- `python run_methods.py --scores normal` writes steps 1–3 to `results_normal/` (9/9 checks pass).
   - 6 distinct mean–variance and 3 mean–upside-CVaR candidates (8 distinct lineups in all).
   - The field's winning score G is lower and steadier: mean 141 (SD 11) against 149 (SD 20) with lognormal scores.
   - IS variance reduction: median 4.8× (2.4×–6.3×).
-- The lognormal rerun after this change reproduced `results_methods/` exactly.
+- The lognormal rerun after this change reproduced `results_lognormal/` exactly.
 
-### Step 4: experiments (`run_experiments.py`; results in `results_methods/` and `results_methods_normal/`)
+### Step 4: experiments (`run_experiments.py`; results in `results_lognormal/` and `results_normal/`)
 
 All payouts are per $1 entered.
 **A. Out-of-sample test:** 40,000 new contests (400 fields × 100 draws) plus 200 typical field lineups per field. Comparisons are paired, clustered by field, with a Holm correction. Files: `test_strategies.csv`, `test_paired.csv`, `test_candidates.csv`.
@@ -144,6 +144,58 @@ All payouts are per $1 entered.
   - The quick Step 4 run is identical.
 - `run_methods.py` now also records field statistics (acceptance 9.6%, mean projection 89.3, R's smallest eigenvalue 0.115, 312 pairs). The report's field projection was updated from 89.0 to 89.3 to match.
 - `README.md` now documents how to reproduce the report.
+
+### Real payout table (Dec 8; report Section 5.4, Table 5)
+
+- **Why:** the team wants the simulation as close to the real contest as possible. Our power-law table gives first place only 10% of the pool.
+- **Source:** the full 2017 Millionaire Maker payout table (the season Haugh & Singal played), from FFNation.
+  - $20 entry, 321,100 entries, 79,306 places paid.
+  - $1M to first, out of a $5,555,555 pool. The rows add up exactly to the pool.
+  - DraftKings' own contest pages refuse automated access (403), and no 2025 table could be found.
+- **Code:** `--payout mme2017` in both scripts, implemented in `src/dfs/contest.py`.
+  - The table is rescaled by percentile: our rank r of N gets the real pool share of real ranks (r−1)M/N to rM/N.
+  - With 10,001 entries, first place gets 28% of the pool ($2,391 per $1) and 24.7% of entries are paid.
+  - The default (power law) is unchanged, bit for bit.
+- **Folders renamed:** `results_methods` → `results_lognormal`, `results_methods_normal` → `results_normal`. New runs go to `results_<scores>_mme[_100k]/`.
+- **Results at 10,000 opponents:** 9/9 checks pass under both score models.
+  - Crude MC chose a poor mean–variance λ: 0.08 (lognormal) and 0.10 (normal).
+  - IS chose the best candidate: 0.05 and 0.06.
+  - The best candidate's gain over max projection about doubles: $0.75 and $1.89, against $0.38 and $0.87 with the power law.
+- **Report:** Section 5.4 and Table 5 added, plus one summary bullet, a sentence in the conclusions and the reference. Still 9 pages, after these layout changes:
+  - margins 0.85 in
+  - `\footnotesize` tables
+  - smaller captions
+  - tighter float spacing
+- **Results at 100,000 opponents** (`results_lognormal_mme_100k/`, `results_normal_mme_100k/`; about 2.5 h per score model, the two run in parallel): 9/9 checks pass under both score models.
+  - First place gets $20,052 per $1 (23.6% of the pool), and 24,699 places are paid.
+  - IS variance reduction (median) rises to 7.9 (lognormal) and 9.1 (normal).
+  - Best candidates beat max projection (reference payouts): mean–variance by $3.84 and $2.91; mean–upside-CVaR (λ 0.7–1) by $2.55 and $2.99. This is the first case where our objective's candidates beat max projection.
+  - Single selections on the test contests:
+    - lognormal: crude MC chose max projection ($2.62); paper + IS chose λ = 0.03 (+$2.70) and ours + IS chose λ = 1 (+$2.88), Holm p = 0.083 for both.
+    - normal: crude MC chose λ = 0.06 (+$5.33, Holm p = 0.19); paper + IS chose max projection ($8.51); ours + IS chose λ = 1 (+$3.19, p = 0.25).
+  - Repeated selection: IS beat crude MC in all 12 method × budget × score cases, by $0.28 to $1.12; 5 are significant at the 5% level.
+  - Payouts are very noisy: max projection earned $2.62 on the test run against $5.33 on the check run.
+  - Report: two columns and a mean–upside-CVaR row added to Table 5, one paragraph in Section 5.4, and one sentence each in the summary and conclusions. To stay at 9 pages, several sentences were tightened and the Figure 1 width went from 0.66 to 0.56.
+- The mme run logs are saved as `run_log.txt`, like the other folders.
+
+### Report readability pass (Dec 9)
+- The report is now 10 pages; the team said 10 is acceptable.
+- Section 5.4 has a guided discussion of Table 5 with bold headings: how to read it, what a good candidate is worth, why choosing it is harder, and why importance sampling matters more as the contest grows.
+- Naming: the method is "mean–variance" everywhere. "Haugh and Singal's method" is used where the text means their paper. "The paper's …" is gone, because it could be read as this report.
+- Terms are now defined at first use:
+  - field
+  - maximum projection
+  - projection
+  - crude Monte Carlo
+  - ownership shares
+  - "chalky"
+  - λ*
+  - the power-law formula A r^(−g)
+  - the table abbreviations Proj., ROI and Top 1%
+- Added:
+  - a section roadmap at the end of the introduction
+  - the intuition for why variance helps (Section 3.1) and for the importance-sampling shift (Section 4)
+  - a note that δ is the score vector X
 
 ## Still to do
 

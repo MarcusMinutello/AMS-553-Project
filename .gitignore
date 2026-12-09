@@ -1,6 +1,5 @@
 __pycache__/
 *.pyc
 .venv/
-# smoke-test output (run_experiments.py --quick)
-results_methods/quick/
-results_methods_normal/quick/
+# smoke-test output (--quick)
+results_*/quick/

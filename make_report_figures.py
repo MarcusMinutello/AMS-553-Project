@@ -20,8 +20,8 @@ LABEL = {"crude MC": "Crude Monte Carlo", "IS": "Importance sampling"}
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7))
-    for ax, (folder, title) in zip(axes, (("results_methods", "Lognormal scores"),
-                                          ("results_methods_normal", "Normal scores"))):
+    for ax, (folder, title) in zip(axes, (("results_lognormal", "Lognormal scores"),
+                                          ("results_normal", "Normal scores"))):
         s = pd.read_csv(ROOT / folder / "repeated_summary.csv")
         tc = pd.read_csv(ROOT / folder / "test_candidates.csv")
         best = tc.loc[tc["methods"].str.contains("Paper"), "ref_payout"].max()

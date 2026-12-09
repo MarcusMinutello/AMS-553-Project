@@ -1,0 +1,38 @@
+[   0.0s] player scores: normal; field of 100,000 opponents; payout mme2017
+[ 102.5s] field: acceptance 0.096, mean projection 89.2; R min eigenvalue 0.115, 312 nonzero pairs
+[ 102.5s] generation: 1000 scenarios, G mean 140.2 sd 11.4
+[ 102.5s] check PASS: player means equal projections  max diff 0.00e+00
+[ 102.5s] check PASS: lineup SD: exact covariance vs generation sample  median rel. diff 0.019, max 0.077
+[ 134.5s] check PASS: mean-variance lambda=0 is max projection  
+[ 134.5s] check PASS: mean-variance optimum >= every field lineup's objective, all lambdas  99931 field lineups
+[ 134.5s] paper: 21 lambdas -> 5 distinct lineups
+[ 210.3s] check PASS: mean-upside-CVaR lambda=0 is max projection  
+[ 210.3s] check PASS: mean-upside-CVaR optimum >= every field lineup and paper candidate, all lambdas  99936 reference lineups
+[ 210.3s] ours: 11 lambdas -> 4 distinct lineups
+[ 556.0s] selection: 5000 contests (50 fields x 100 draws) per estimator, 8 distinct lineups
+[2465.6s] truth run: 40000 crude contests (400 fields x 100 draws)
+[2465.6s] check PASS: IS weights average 1  mean 1.0111 (SE 0.0130)
+[2465.6s] check PASS: IS estimates agree with the large crude run (all |z| < 3)  max |z| 0.93 over 8 lineups
+[2465.6s] check PASS: crude estimates agree with the large crude run (all |z| < 3, crude SE from the large run)  max |z| 1.11; with the crude run's own SE 3.21
+[2465.6s] IS: effective sample size 0.46 of draws (min field 0.40); variance reduction median 9.11x, range 4.47x to 19.80x
+     proj  exp_payout     se  exp_payout_is  se_is  var_reduction  truth_payout  truth_se  z_is_vs_truth
+0   95.64      18.528  9.636         11.694  2.153          8.280        12.959     2.190         -0.412
+1  102.62       2.681  0.231          5.269  0.780         19.800         5.877     1.227         -0.418
+2   98.84      11.241  5.608         12.418  2.054          9.938        14.266     2.289         -0.601
+3  102.36       7.571  4.034         11.594  2.336          5.375        10.580     1.915          0.336
+4  101.09       7.336  4.029         14.415  2.142          9.936        15.265     2.387         -0.265
+5  102.73      11.149  5.612         13.926  3.018          4.472        12.474     2.257          0.385
+6  102.54       3.317  0.478          9.505  1.795          6.107         7.885     1.568          0.680
+7   89.76       1.357  0.115          4.495  0.963         19.186         6.153     1.492         -0.934
+                    strategy  lambda_star  estimate  estimate_se  truth_payout  truth_se picked_truth_best  regret_vs_truth_best   proj
+       Paper (mean-variance)         0.06    18.528        9.636        12.959     2.190             False                 1.307  95.64
+     Ours (mean-upside-CVaR)         0.00    11.149        5.612        12.474     2.257             False                 2.790 102.73
+  Paper (mean-variance) + IS         0.00    13.926        3.018        12.474     2.257             False                 1.792 102.73
+Ours (mean-upside-CVaR) + IS         1.00    14.415        2.142        15.265     2.387              True                 0.000 101.09
+              Max projection          NaN    11.149        5.612        12.474     2.257               NaN                   NaN 102.73
+Paper (mean-variance)          TM1_TE1; TM2_RB1; TM2_WR4; TM4_RB2; TM4_DST; TM6_QB1; TM6_WR1; TM6_WR2; TM8_TE1
+Ours (mean-upside-CVaR)        TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+Paper (mean-variance) + IS     TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+Ours (mean-upside-CVaR) + IS   TM1_TE1; TM2_RB1; TM2_DST; TM3_WR4; TM4_WR1; TM5_RB1; TM6_QB1; TM6_WR2; TM8_TE1
+Max projection                 TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+[2465.7s] done: 9/9 checks passed

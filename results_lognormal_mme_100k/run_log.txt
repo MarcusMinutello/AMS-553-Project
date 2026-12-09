@@ -1,0 +1,41 @@
+[   0.0s] player scores: lognormal; field of 100,000 opponents; payout mme2017
+[ 102.5s] field: acceptance 0.096, mean projection 89.2; R min eigenvalue 0.115, 312 nonzero pairs
+[ 102.5s] generation: 1000 scenarios, G mean 147.6 sd 21.1
+[ 102.5s] check PASS: player means equal projections  max diff 7.11e-15
+[ 102.6s] check PASS: lineup SD: exact covariance vs generation sample  median rel. diff 0.023, max 0.090
+[ 124.8s] check PASS: mean-variance lambda=0 is max projection  
+[ 124.8s] check PASS: mean-variance optimum >= every field lineup's objective, all lambdas  99931 field lineups
+[ 124.8s] paper: 21 lambdas -> 7 distinct lineups
+[ 199.2s] check PASS: mean-upside-CVaR lambda=0 is max projection  
+[ 199.2s] check PASS: mean-upside-CVaR optimum >= every field lineup and paper candidate, all lambdas  99938 reference lineups
+[ 199.2s] ours: 11 lambdas -> 5 distinct lineups
+[ 545.3s] selection: 5000 contests (50 fields x 100 draws) per estimator, 11 distinct lineups
+[2452.4s] truth run: 40000 crude contests (400 fields x 100 draws)
+[2452.4s] check PASS: IS weights average 1  mean 1.0168 (SE 0.0120)
+[2452.4s] check PASS: IS estimates agree with the large crude run (all |z| < 3)  max |z| 1.42 over 11 lineups
+[2452.4s] check PASS: crude estimates agree with the large crude run (all |z| < 3, crude SE from the large run)  max |z| 1.14; with the crude run's own SE 3.35
+[2452.4s] IS: effective sample size 0.47 of draws (min field 0.41); variance reduction median 7.88x, range 3.64x to 39.85x
+      proj  exp_payout     se  exp_payout_is  se_is  var_reduction  truth_payout  truth_se  z_is_vs_truth
+0   102.62       1.832  0.114          3.596  0.547         39.847         4.956     1.221         -1.016
+1   101.09       2.238  0.329          7.700  1.550         11.485         8.564     1.857         -0.357
+2   102.73       6.264  4.041          4.936  0.895         14.891         5.334     1.222         -0.263
+3   102.54       1.951  0.128          3.391  0.616         15.943         3.590     0.869         -0.187
+4    99.56       6.135  4.021          8.444  2.211          3.637         6.788     1.491          0.621
+5    99.02       2.633  0.476         10.845  1.853          6.287         7.765     1.643          1.244
+6    94.73       5.943  4.002          5.241  1.283          6.085         4.403     1.119          0.492
+7   102.48       1.886  0.127          3.794  1.010          7.876         4.048     1.003         -0.178
+8    89.77       1.268  0.157          4.681  0.774         16.626         3.987     1.116          0.510
+9    92.28       1.792  0.327          6.322  1.582          4.052         4.453     1.126          0.963
+10   90.76       5.704  4.013          8.249  1.579          5.612         5.316     1.322          1.424
+                    strategy  lambda_star  estimate  estimate_se  truth_payout  truth_se picked_truth_best  regret_vs_truth_best   proj
+       Paper (mean-variance)         0.00     6.264        4.041         5.334     1.222             False                 2.432 102.73
+     Ours (mean-upside-CVaR)         0.00     6.264        4.041         5.334     1.222             False                 3.231 102.73
+  Paper (mean-variance) + IS         0.03    10.845        1.853         7.765     1.643              True                 0.000  99.02
+Ours (mean-upside-CVaR) + IS         1.00     8.444        2.211         6.788     1.491             False                 1.777  99.56
+              Max projection          NaN     6.264        4.041         5.334     1.222               NaN                   NaN 102.73
+Paper (mean-variance)          TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+Ours (mean-upside-CVaR)        TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+Paper (mean-variance) + IS     TM1_TE1; TM4_RB2; TM4_WR1; TM4_DST; TM5_RB1; TM5_WR3; TM6_QB1; TM6_WR2; TM8_TE1
+Ours (mean-upside-CVaR) + IS   TM1_TE1; TM4_QB1; TM4_RB2; TM4_WR1; TM4_WR2; TM5_RB1; TM5_WR4; TM5_TE1; TM5_DST
+Max projection                 TM1_TE1; TM2_RB1; TM3_QB1; TM3_RB1; TM3_WR4; TM4_WR1; TM6_WR2; TM6_DST; TM8_TE1
+[2452.4s] done: 9/9 checks passed

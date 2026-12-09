@@ -13,10 +13,10 @@ The final report is [report/report.pdf](report/report.pdf). The source paper and
 ```bash
 pip install -r requirements.txt
 
-python run_methods.py                       # steps 1-3, lognormal scores  -> results_methods/         (~4 min)
-python run_methods.py --scores normal       # steps 1-3, normal scores     -> results_methods_normal/  (~4 min)
-python run_experiments.py                   # step 4, lognormal scores                                 (~11 min)
-python run_experiments.py --scores normal   # step 4, normal scores                                    (~11 min)
+python run_methods.py                       # steps 1-3, lognormal scores -> results_lognormal/  (~4 min)
+python run_methods.py --scores normal       # steps 1-3, normal scores    -> results_normal/     (~4 min)
+python run_experiments.py                   # step 4, lognormal scores                           (~11 min)
+python run_experiments.py --scores normal   # step 4, normal scores                              (~11 min)
 python make_report_figures.py               # Figure 1 -> report/figures/
 
 cd report && latexmk -pdf report.tex        # build the report
@@ -26,6 +26,8 @@ Optional runs:
 - `run_methods.py --exact-check` runs the slow exact MILP behind Table 1 (about 12 minutes).
 - `run_methods.py --is-pilot` reruns the pilot that chose the importance-sampling settings.
 - `--quick` on either script does a smoke test.
+- `--payout mme2017` (both scripts) replaces our power-law payout table with the real 2017 Millionaire Maker table, rescaled by percentile (Section 5.4). Output goes to `results_<scores>_mme/`.
+- `--opponents 100000` (both scripts) changes the field size. Output goes to a folder ending in `_100k`. With 100,000 opponents a full run takes about 2.5 hours per score model (40 min for `run_methods.py`, 1.9 h for `run_experiments.py`).
 
 No commercial solver is needed: the lineup MILPs use `scipy.optimize.milp` (HiGHS).
 
@@ -36,7 +38,7 @@ No commercial solver is needed: the lineup MILPs use `scipy.optimize.milp` (HiGH
 | [src/dfs/slate.py](src/dfs/slate.py) | Synthetic 8-team, 80-player DraftKings-style slate; position-pair correlation matrix | 2.1 |
 | [src/dfs/outcomes.py](src/dfs/outcomes.py) | Gaussian copula with lognormal (default) or normal marginals | 2.1 |
 | [src/dfs/field.py](src/dfs/field.py) | The paper's Algorithm 1 opponent field: Dirichlet ownership, QB stacking, salary accept/reject | 2.2 |
-| [src/dfs/contest.py](src/dfs/contest.py) | Top-heavy payout table; ranking with tie-splitting | 2.3 |
+| [src/dfs/contest.py](src/dfs/contest.py) | Payout tables (our power-law table and the real 2017 Millionaire Maker table); ranking with tie-splitting | 2.3, 5.4 |
 | [src/dfs/optimize.py](src/dfs/optimize.py) | MILP lineup template (roster rules and salary cap) | 3 |
 | [src/dfs/methods.py](src/dfs/methods.py) | Mean–variance candidates (the paper) and mean–upside-CVaR candidates (ascent and exact MILP) | 3 |
 | [src/dfs/importance.py](src/dfs/importance.py) | Defensive-mixture importance sampling for selection | 4 |
@@ -48,7 +50,16 @@ All defaults live in [src/dfs/config.py](src/dfs/config.py). Each stage has its 
 
 ## Outputs
 
-`results_methods/` holds the lognormal-score results. `results_methods_normal/` has the same files for normal scores.
+Each run writes to its own folder, named by score model, payout table and field size:
+
+| Folder | Scores | Payout table | Opponents |
+|---|---|---|---|
+| `results_lognormal/` | lognormal | power law (first place 10% of the pool) | 10,000 |
+| `results_normal/` | normal | power law | 10,000 |
+| `results_lognormal_mme/`, `results_normal_mme/` | lognormal, normal | real 2017 Millionaire Maker | 10,000 |
+| `results_lognormal_mme_100k/`, `results_normal_mme_100k/` | lognormal, normal | real 2017 Millionaire Maker | 100,000 |
+
+Every folder has the same files:
 
 | File | Contents | Report |
 |---|---|---|

@@ -1,8 +1,10 @@
 """Final-report plan, step 4: experiments on the lineups built and chosen by run_methods.py.
 
-    python run_experiments.py                   # lognormal scores: results_methods/
-    python run_experiments.py --scores normal   # normal scores:    results_methods_normal/
+    python run_experiments.py                   # lognormal scores: results_lognormal/
+    python run_experiments.py --scores normal   # normal scores:    results_normal/
     python run_experiments.py --quick           # smoke test (writes nothing over full results)
+    python run_experiments.py --opponents 100000  # larger field: results_lognormal_100k/
+    python run_experiments.py --payout mme2017  # real 2017 payouts: results_lognormal_mme/
 
 Run run_methods.py (with the same --scores) first. Experiment C (does skewness matter?) is
 the comparison of the two score models' results.
@@ -40,6 +42,7 @@ from dfs.importance import MixtureIS, field_relative_direction  # noqa: E402
 from dfs.optimize import lineup_scores  # noqa: E402
 from dfs.outcomes import OutcomeModel  # noqa: E402
 from dfs.slate import build_correlation, build_slate  # noqa: E402
+from run_methods import default_folder  # noqa: E402
 
 PAPER, OURS = "Paper (mean-variance)", "Ours (mean-upside-CVaR)"
 TYPICAL = "Typical field lineup"
@@ -76,11 +79,13 @@ def lambda_label(lams):
     return f"{lams[0]:g}" if len(lams) == 1 else f"{lams[0]:g}-{lams[-1]:g}"
 
 
-def main(scores: str, folder: str, quick: bool):
+def main(scores: str, folder: str, quick: bool, opponents: int = None, payout: str = "powerlaw"):
     RES = Path(__file__).parent / folder
     OUT = RES / "quick" if quick else RES
     OUT.mkdir(exist_ok=True)
-    cfg = Config()
+    cfg = Config(payout=payout)
+    if opponents:
+        cfg.n_opponents = opponents
     if quick:
         cfg.n_test_fields, cfg.n_test_draws = 10, 20
         cfg.n_rep_selections, cfg.rep_budget_fields, cfg.n_select_draws = 3, (2, 4), 20
@@ -91,10 +96,12 @@ def main(scores: str, folder: str, quick: bool):
     fm = FieldModel(slate, cfg)
     O = cfg.n_opponents
     contest = Contest(cfg, O + 1)
-    n_paid, n_top1, n_top01 = int(cfg.paid_frac * (O + 1)), int(round(0.01 * (O + 1))), \
+    n_paid, n_top1, n_top01 = int((contest.pay > 0).sum()), int(round(0.01 * (O + 1))), \
         max(1, int(round(0.001 * (O + 1))))
     info = json.load(open(RES / "run_info.json"))
     assert info.get("scores", "lognormal") == scores, "run run_methods.py with the same --scores first"
+    assert info["n_opponents"] == O, "run run_methods.py with the same --opponents first"
+    assert info.get("payout", "powerlaw") == cfg.payout, "run run_methods.py with the same --payout first"
 
     cand = pd.read_csv(RES / "candidates.csv")
     chosen = pd.read_csv(RES / "selection.csv")
@@ -251,7 +258,7 @@ def main(scores: str, folder: str, quick: bool):
     summ = pd.DataFrame(summ)
     summ.to_csv(OUT / "repeated_summary.csv", index=False)
 
-    json.dump({"scores": scores, "quick": quick, "test_contests": nf * nd, "test_fields": nf,
+    json.dump({"scores": scores, "quick": quick, "n_opponents": O, "payout": cfg.payout, "test_contests": nf * nd, "test_fields": nf,
                "typical_lineups_per_field": nb, "n_rep_selections": R,
                "rep_budgets_contests": [b * ndb for b in budgets],
                "best_by_ref": {m: keys[j] for m, j in best.items()}},
@@ -270,6 +277,7 @@ if __name__ == "__main__":
     ap.add_argument("--scores", choices=("lognormal", "normal"), default="lognormal")
     ap.add_argument("--out", default=None)
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--opponents", type=int, default=None, help="field size O (default 10,000)")
+    ap.add_argument("--payout", choices=("powerlaw", "mme2017"), default="powerlaw")
     a = ap.parse_args()
-    main(a.scores, a.out or ("results_methods" if a.scores == "lognormal" else "results_methods_normal"),
-         a.quick)
+    main(a.scores, a.out or default_folder(a.scores, a.opponents, a.payout), a.quick, a.opponents, a.payout)

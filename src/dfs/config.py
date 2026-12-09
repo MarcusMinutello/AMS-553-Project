@@ -19,11 +19,12 @@ class Config:
     flex_pos_weights: dict = field(default_factory=lambda: {"RB": 0.45, "WR": 0.45, "TE": 0.10})
 
     # --- contest ---
+    payout: str = "powerlaw"              # or "mme2017": real 2017 Millionaire Maker table (contest.py)
     entry_fee: float = 1.0
     rake: float = 0.15
-    paid_frac: float = 0.20               # top 20% cash
-    min_cash: float = 2.0
-    first_place_frac: float = 0.10        # 1st place ~ 10% of the pool
+    paid_frac: float = 0.20               # powerlaw only: top 20% cash
+    min_cash: float = 2.0                 # powerlaw only
+    first_place_frac: float = 0.10        # powerlaw only: 1st place ~ 10% of the pool
 
     # --- steps 1-2: candidate lineups (run_methods.py) ---
     n_gen_fields: int = 20                # generation scenarios: fields x draws

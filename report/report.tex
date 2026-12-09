@@ -4,9 +4,12 @@
 % the instructor wants it brief; we aim for fewer than 10 pages.
 % Figures: python make_report_figures.py (from the repository root).
 \documentclass[11pt]{article}
-\usepackage[margin=0.9in]{geometry}
+\usepackage[margin=0.85in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage[font=small,skip=4pt]{caption}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \usepackage{graphicx}
 \usepackage[compact]{titlesec}
 \usepackage{xcolor}
@@ -27,84 +30,84 @@
 
 \section*{Summary}
 
-\textbf{Problem.} In large ``top-heavy'' daily fantasy sports (DFS) contests such as DraftKings' NFL Millionaire Maker, well over 100{,}000 entries compete for a prize pool in which about one entry in five is paid and first place alone pays \$1 million. The operator keeps 15\% of all entry fees, so a typical entry loses money. Profit comes only from rare weeks in which a lineup scores exceptionally well \emph{and} beats almost every other entry. The lineup with the most expected fantasy points is therefore not necessarily the lineup with the highest expected payout, and the question of which lineup to enter has no closed-form answer.
+\textbf{Problem.} In large ``top-heavy'' daily fantasy sports (DFS) contests such as DraftKings' NFL Millionaire Maker, well over 100{,}000 entries compete for a prize pool in which about one entry in five is paid and first place alone pays \$1 million. The operator keeps 15\% of all entry fees, so a typical entry loses money. Profit comes only from rare weeks in which a lineup scores exceptionally well \emph{and} beats almost every other entry (the \emph{field}). The lineup with the most expected fantasy points (the \emph{maximum-projection} lineup) is therefore not necessarily the lineup with the highest expected payout, and the question of which lineup to enter has no closed-form answer.
 
-\textbf{Approach.} We built a three-stage Monte Carlo simulation of such a contest: correlated, right-skewed player scores; a field of 10{,}000 opponents generated with the opponent model of Haugh and Singal~\cite{hs}; and a top-heavy payout table. We use it to compare lineup-construction methods by simulated expected payout. We reproduce the paper's method (mean--variance candidate lineups over a grid of risk weights~$\lambda$, best candidate chosen by Monte Carlo) and test three extensions: (i)~candidates built by a mean--upside-CVaR objective that rewards the upper tail of our score relative to the field's winning score; (ii)~importance sampling to estimate each candidate's expected payout; and (iii)~right-skewed (lognormal) player scores in place of the normal distribution.
+\textbf{Approach.} We built a three-stage Monte Carlo simulation of such a contest: correlated, right-skewed player scores; a field of 10{,}000 opponents generated with the opponent model of Haugh and Singal~\cite{hs}; and a top-heavy payout table. We use it to compare lineup-construction methods by simulated expected payout. We reproduce Haugh and Singal's method, which builds one candidate lineup for each value of a risk weight~$\lambda$ with a mean--variance objective and enters the candidate whose expected payout, estimated by plain (``crude'') Monte Carlo, is highest. We test three extensions: (i)~candidates built by a mean--upside-CVaR objective that rewards the upper tail of our score relative to the field's winning score; (ii)~importance sampling, which simulates the rare weeks that decide the contest more often and reweights them, to estimate each candidate's expected payout; and (iii)~right-skewed (lognormal) player scores in place of the normal distribution.
 
 \textbf{Results.} The simulator reproduces the known answer for a typical entry: on 40{,}000 new contests, a lineup drawn the same way as the field returns $-14.5\%$ (95\% CI $-15.3\%$ to $-13.8\%$) against the theoretical $-15\%$. Every optimized lineup returns far more, because our simulated opponents are weak. Between methods:
 \begin{itemize}\setlength\itemsep{1pt}
-  \item \emph{Mean--upside-CVaR does not help.} With either estimator and either score model it selects $\lambda = 0$, which is simply the maximum-projection lineup.
-  \item \emph{Importance sampling does help, in selection.} It cuts the variance of every candidate's payout estimate by a median factor of 2.8 (lognormal) and 4.8 (normal). In 50 repeated selections with lognormal scores, it raised the chance of choosing the best of the paper's candidates from 20\% to 50\% at a budget of 500 contests and from 50\% to 70\% at 2{,}000, and importance sampling with 1{,}000 contests did at least as well as crude Monte Carlo with 2{,}000.
-  \item \emph{The paper's method significantly beats maximum projection only with normal scores.} With lognormal scores its lineup returns $+284\%$ against $+259\%$, a difference of \$0.24 per \$1 entry ($p = 0.29$). With normal scores, the paper's method with importance-sampling selection beats maximum projection by \$0.94 (Holm-adjusted $p = 0.018$).
+  \item \emph{Mean--upside-CVaR does not help.} With either estimator (crude Monte Carlo or importance sampling) and either score model it selects $\lambda = 0$, which puts no weight on the tail and gives the maximum-projection lineup.
+  \item \emph{Importance sampling does help, in selection.} It cuts the variance of every candidate's payout estimate by a median factor of 2.8 (lognormal) to 4.8 (normal). In 50 repeated selections with lognormal scores it raised the chance of choosing the best mean--variance candidate from 20\% to 50\% at 500 contests and from 50\% to 70\% at 2{,}000.
+  \item \emph{The mean--variance method significantly beats maximum projection only with normal scores.} With lognormal scores its lineup returns $+284\%$ against $+259\%$, a difference of \$0.24 per \$1 entry ($p = 0.29$). With normal scores, the mean--variance method with importance-sampling selection beats maximum projection by \$0.94 (Holm-adjusted $p = 0.018$).
+  \item \emph{A real payout table raises the stakes of selection.} With the 2017 Millionaire Maker table, the best mean--variance candidate gains about twice as much over maximum projection, but crude Monte Carlo chose a poor candidate under both score models while importance sampling chose the best one. With 100{,}000 opponents our mean--upside-CVaR candidates also beat maximum projection, though not significantly.
 \end{itemize}
-Right-skewed scores therefore did not favor our upper-tail objective, and with them the paper's advantage over the simple maximum-projection lineup was smaller, not larger.
 
 \section{Introduction}
 
-In a DraftKings NFL contest, each entry picks nine players (a quarterback, two running backs, three wide receivers, a tight end, a flex RB/WR/TE and a team defense) whose salaries, set by DraftKings roughly in line with expected fantasy points, must total at most \$50{,}000. An entry's score is the sum of its players' fantasy points on one Sunday's games. The Millionaire Maker is the largest weekly contest: in the 2025 season it drew roughly 147{,}000--162{,}000 entries at \$20 each, for a prize pool of \$2.5--2.75 million with \$1 million to first place~\cite{dk9,dk15}.
+In a DraftKings NFL contest, each entry picks nine players (a quarterback, two running backs, three wide receivers, a tight end, a flex RB/WR/TE and a team defense) whose salaries, set by DraftKings roughly in line with expected fantasy points (the player's \emph{projection}), must total at most \$50{,}000. An entry's score is the sum of its players' fantasy points on one Sunday's games. The Millionaire Maker is the largest weekly contest: in the 2025 season it drew roughly 147{,}000--162{,}000 entries at \$20 each, for a prize pool of \$2.5--2.75 million with \$1 million to first place~\cite{dk9,dk15}.
 
 Three features make lineup choice in such a contest a simulation problem. First, payouts depend on \emph{rank}, and the money is concentrated at the very top, so what matters is the probability of an exceptional score, not the mean. Second, player scores are correlated: a quarterback and his own receivers succeed together, so pairing them (``stacking'') raises the variance of a lineup's score. Third, the bar is set by the other entries. A player who scores well helps every entry that owns him, so a popular player's big game lifts the whole field while an unpopular player's lifts only the few lineups that chose him. The payout of a lineup is thus a function of the joint distribution of player scores and of what thousands of opponents chose, which we can sample but not evaluate in closed form.
 
 Haugh and Singal~\cite{hs} model this setting directly. They simulate opponents' lineups with a Dirichlet-multinomial ownership model and show that, under a normal approximation, maximizing expected payout in a top-heavy contest reduces to a series of mean--variance problems indexed by a risk weight~$\lambda$, whose best member is picked by Monte Carlo. Modeling opponents roughly quadrupled their expected profit in the top-heavy contests of the 2017 NFL season. Their reduction rests on two simplifications that our project relaxes: player scores are treated as normal, so mean and variance describe the whole distribution, and the upside is captured only through variance and covariance with the field.
 
-Our question is whether a lineup built and chosen for its upper-tail performance \emph{relative to the field} beats a typical entry, the paper's method, and the simple maximum-projection lineup by a statistically significant margin. Section~\ref{sec:model} describes the simulation model and the experimental design; Section~\ref{sec:methods} the paper's method and our mean--upside-CVaR extension; Section~\ref{sec:is} the importance-sampling estimator used to choose among candidates; Section~\ref{sec:results} the out-of-sample results; and Section~\ref{sec:conclusions} our conclusions and the limits of a synthetic study.
+Our question is whether a lineup built and chosen for its upper-tail performance \emph{relative to the field} beats a typical entry, Haugh and Singal's mean--variance method, and the simple maximum-projection lineup by a statistically significant margin. Section~\ref{sec:model} describes the simulation model, Section~\ref{sec:methods} the two ways we build candidate lineups, Section~\ref{sec:is} the importance-sampling estimator used to choose among them, Section~\ref{sec:results} the results and Section~\ref{sec:conclusions} our conclusions.
 
 \section{Simulation model}\label{sec:model}
 
 \subsection{Slate and player scores}
 
-We use a synthetic slate of 8 teams in 4 games, with 10 fictional players per team (1 QB, 2 RB, 4 WR, 2 TE, 1 defense), 80 players in all. Each player has a projected mean $\mu_i$, scaled by a random team-strength factor, and a standard deviation $\sigma_i = c_i\mu_i$ with a coefficient of variation $c_i$ between 0.40 (quarterbacks) and 0.85 (depth receivers). Salaries are linear in projection with multiplicative noise, so some players are under- or over-priced, as on a real slate.
+We use a synthetic slate of 8 teams in 4 games, with 10 fictional players per team (1 QB, 2 RB, 4 WR, 2 TE, 1 defense), 80 players in all. Each player has a projected mean $\mu_i$, scaled by a random team-strength factor, and a standard deviation $\sigma_i = c_i\mu_i$ with a coefficient of variation $c_i$ between 0.40 (quarterbacks) and 0.85 (backup receivers). Salaries are linear in projection with multiplicative noise, so some players are under- or over-priced, as on a real slate.
 
 Scores follow a Gaussian copula with lognormal marginals. Let $Z \sim N(0, R)$; player $i$ scores
 \[
 X_i = \exp(m_i + s_i Z_i), \qquad s_i^2 = \ln\!\bigl(1 + \sigma_i^2/\mu_i^2\bigr), \quad m_i = \ln \mu_i - s_i^2/2,
 \]
-so that $\E X_i = \mu_i$ and $\operatorname{SD}(X_i) = \sigma_i$, with covariance $\operatorname{Cov}(X_i, X_j) = \mu_i\mu_j\bigl(e^{s_i s_j R_{ij}} - 1\bigr)$. The latent correlations $R_{ij}$ depend on the two players' positions and teams, following the position-pair averages used by Haugh and Singal: for example $+0.45$ between a quarterback and his top receiver, $+0.20$ between opposing quarterbacks (shootouts), and $-0.35$ between a defense and the quarterback it faces. The resulting $R$ is positive definite (smallest eigenvalue 0.115) with 312 nonzero pairs. The lognormal marginals are non-negative and right-skewed: most weeks a player scores near or below his projection, and occasionally far above it. For extension (iii) we repeat every experiment with normal marginals, $X_i = \mu_i + \sigma_i Z_i$, which have the same means, standard deviations and latent correlations but are symmetric (and can be negative, as defense scores can be). The normal case is the assumption under which the paper's method is derived. Both models are driven by the same draws of $Z$, so their results share random numbers.
+so that $\E X_i = \mu_i$ and $\operatorname{SD}(X_i) = \sigma_i$, with covariance $\operatorname{Cov}(X_i, X_j) = \mu_i\mu_j\bigl(e^{s_i s_j R_{ij}} - 1\bigr)$. The latent correlations $R_{ij}$ depend on the two players' positions and teams, following the position-pair averages used by Haugh and Singal: for example $+0.45$ between a quarterback and his top receiver, $+0.20$ between opposing quarterbacks (shootouts), and $-0.35$ between a defense and the quarterback it faces. The resulting $R$ is positive definite (smallest eigenvalue 0.115) with 312 nonzero pairs. The lognormal marginals are non-negative and right-skewed: most weeks a player scores near or below his projection, and occasionally far above it. For extension (iii) we repeat every experiment with normal marginals, $X_i = \mu_i + \sigma_i Z_i$, which have the same means, standard deviations and latent correlations but are symmetric (and can be negative, as defense scores can be). The normal case is the assumption under which Haugh and Singal's method is derived. Both models are driven by the same draws of $Z$, so their results share random numbers.
 
 \subsection{Opponent field}
 
-Opponents follow Algorithm~1 of~\cite{hs}. In each simulated contest, the ownership shares of each position are drawn as $p_{\text{pos}} \sim \text{Dirichlet}(\kappa\, p^0_{\text{pos}})$ with $\kappa = 200$, around a baseline $p^0_{\text{pos}} \propto \exp(0.8\, z_{\text{proj}} - 0.8\, z_{\text{salary}})$ that favors highly projected and cheap players; the paper fits these weights to real ownership data with a Dirichlet regression, which our synthetic slate does not allow. Each opponent then draws a quarterback, two running backs, three receivers, a tight end and a defense from these shares without replacement, and a flex from the remaining RB/WR/TE with probabilities 0.45/0.45/0.10. With probability $q = 0.35$ the opponent stacks, replacing a receiver with the quarterback's top teammate. A lineup is accepted only if its salary lies between \$49{,}000 and \$50{,}000 (acceptance--rejection); about 10\% of proposals are accepted. Each field has $O = 10{,}000$ opponents. The resulting field is ``chalky'' but weak: its lineups average 89.3 projected points, against 102.7 for the maximum-projection lineup.
+Opponents follow Algorithm~1 of~\cite{hs}. In each simulated contest, the \emph{ownership shares} of each position, the probabilities with which an opponent picks each player at that position, are drawn as $p_{\text{pos}} \sim \text{Dirichlet}(\kappa\, p^0_{\text{pos}})$ with $\kappa = 200$, around a baseline $p^0_{\text{pos}} \propto \exp(0.8\, z_{\text{proj}} - 0.8\, z_{\text{salary}})$ that favors highly projected and cheap players ($z$ is the player's projection or salary standardized within his position); Haugh and Singal fit these weights to real ownership data with a Dirichlet regression, which our synthetic slate does not allow. Each opponent then draws a quarterback, two running backs, three receivers, a tight end and a defense from these shares without replacement, and a flex from the remaining RB/WR/TE with probabilities 0.45/0.45/0.10. With probability $q = 0.35$ the opponent stacks, replacing a receiver with the quarterback's top receiver. A lineup is accepted only if its salary lies between \$49{,}000 and \$50{,}000 (acceptance--rejection); about 10\% of proposals are accepted. Each field has $O = 10{,}000$ opponents. The resulting field is concentrated on popular players (``chalky'') but weak: its lineups average 89.3 projected points, against 102.7 for the maximum-projection lineup.
 
 \subsection{Contest and payouts}
 
-Every entry in our simulated contest, ours and each of the 10{,}000 opponents', costs \textbf{\$1} (the real contest charges \$20). Our lineup is the 10{,}001st entry, so entry fees total \$10{,}001 and, after the operator's 15\% cut, the prize pool is about \$8{,}500. The top 20\% of entries (2{,}000) are paid; every paid rank receives a \$2 minimum plus a power-law bonus calibrated so that first place receives 10\% of the pool (\$850). Because every prize is a fixed share of the pool, the fee only sets the units: with a \$20 fee every prize would be 20 times larger and every return the same. All payouts in this report are therefore per \$1 entered: \$4.10 is a return of $+310\%$, and \$0.85 is a typical entry's $-15\%$. Ties split the prizes. This table is less top-heavy than the real contest, in which \$1 million was 36--40\% of the 2025 pools, so our estimates of the value of upside are conservative. We write $G$ for the score of the 10th-best opponent, the score our entry must beat to finish in the top 0.1\%. $G$ moves substantially from contest to contest (mean 148.9, SD 20.0 in our generation scenarios), because it depends on which players had big games and on who owned them; it must be simulated rather than fixed.
+Every entry in our simulated contest, ours and each of the 10{,}000 opponents', costs \textbf{\$1} (the real contest charges \$20). Our lineup is the 10{,}001st entry, so entry fees total \$10{,}001 and, after the operator's 15\% cut, the prize pool is about \$8{,}500. The top 20\% of entries (2{,}000) are paid; paid rank $r$ receives a \$2 minimum plus a bonus $A r^{-g}$ that decays as a power of the rank, with $A$ and $g \approx 1.14$ set so that first place receives 10\% of the pool (\$850) and the prizes add up to the pool. We call this the \emph{power-law} table. Every prize is a fixed share of the pool, so the fee only sets the units, and all payouts in this report are per \$1 entered: \$4.10 is a return of $+310\%$, and \$0.85 is a typical entry's $-15\%$. Ties split the prizes. This table is less top-heavy than the real contest; Section~\ref{sec:real} repeats the experiments with a real payout table. We write $G$ for the score of the 10th-best opponent, the score our entry must beat to finish in the top 0.1\%. $G$ moves substantially from contest to contest (mean 148.9, SD 20.0 in our generation scenarios), because it depends on which players had big games and on who owned them; it must be simulated rather than fixed.
 
 \subsection{Experimental design}
 
-Generating a field is the expensive step, so each field is reused for several independent draws of player scores (splitting); a \emph{scenario} is one pair (field, score draw). Three separate random-number streams keep construction, selection and evaluation apart, so that no lineup is judged on the scenarios used to build or choose it, which would bias its estimate upward (the optimizer's curse~\cite{curse}):
+Generating a field is the expensive step, so each field is reused for several independent draws of player scores (splitting); a \emph{scenario}, or simulated contest, is one pair (field, score draw). Three separate random-number streams keep construction, selection and evaluation apart, so that no lineup is judged on the scenarios used to build or choose it, which would bias its estimate upward (the optimizer's curse~\cite{curse}):
 \begin{itemize}\setlength\itemsep{1pt}
   \item \emph{generation}: 20 fields $\times$ 50 draws $=$ 1{,}000 scenarios, used to build candidate lineups;
   \item \emph{selection}: 50 fields $\times$ 100 draws $=$ 5{,}000 contests, used to estimate each candidate's expected payout and choose $\lambda$;
   \item \emph{test}: 400 fields $\times$ 100 draws $=$ 40{,}000 new contests, used only to compare the final lineups.
 \end{itemize}
-Two further streams serve Section~\ref{sec:is}: the importance-sampling draws, and a \emph{check} run of 400 fields $\times$ 100 draws $=$ 40{,}000 crude contests used only to verify the selection estimates. The repeated selections of Section~\ref{sec:results} have streams of their own.
+Two further streams serve Section~\ref{sec:is}: the importance-sampling draws, and a \emph{check} run of 400 fields $\times$ 100 draws $=$ 40{,}000 contests sampled directly from the model (crude Monte Carlo), used only to verify the selection estimates. The repeated selections of Section~\ref{sec:results} have streams of their own.
 All lineups play the same contests (common random numbers), so comparisons are paired. Because contests that share a field are correlated, confidence intervals are computed from per-field averages (clustered by field).
 
 \textbf{Validation.} A lineup drawn from the same generator as the field is exchangeable with every opponent, so its expected payout must equal the pool share, $(1 - 0.15) \times \$1$. In each test field we draw 200 extra lineups from the field's generator and enter each in the field's contests. Over the 40{,}000 test contests their return is $-14.5\%$ (95\% CI $-15.3\%$ to $-13.8\%$; $p = 0.26$ against $-15\%$) with lognormal scores and $-14.8\%$ with normal scores; they are paid in 20.0\% of contests (theory 20\%) and reach the top 0.1\% in 0.10\% (theory 0.10\%).
 
 \section{Lineup construction}\label{sec:methods}
 
-A lineup is a binary vector $x \in \{0,1\}^{80}$; $\mathcal{W}$ is the set of lineups that satisfy the roster rules and the salary cap. For scenario $s$, $\delta_s$ is the vector of player scores and $G_s$ the top-0.1\% score. Both methods produce one candidate per value of $\lambda$ and then pick the candidate with the highest estimated expected payout on the selection contests, as in line~4 of the paper's Algorithm~4. Unless stated otherwise, numbers in Sections~\ref{sec:methods} and~\ref{sec:is} are for lognormal scores.
+A lineup is a binary vector $x \in \{0,1\}^{80}$; $\mathcal{W}$ is the set of lineups that satisfy the roster rules and the salary cap. For scenario $s$, $\delta_s$ is the vector of player scores (the $X$ of Section~\ref{sec:model}, written $\delta$ as in~\cite{hs}) and $G_s$ the top-0.1\% score. Both methods produce one candidate per value of $\lambda$ and then pick the candidate with the highest estimated expected payout on the selection contests, as in line~4 of Algorithm~4 of~\cite{hs}; we write $\lambda^*$ for the chosen value. Unless stated otherwise, numbers in Sections~\ref{sec:methods} and~\ref{sec:is} are for lognormal scores.
 
-\subsection{The paper's method: mean--variance}
+\subsection{Haugh and Singal's method: mean--variance}
 
-For a top-heavy contest with a single entry, Algorithm~4 of~\cite{hs} solves, for each $\lambda$ in the paper's grid $\Lambda = \{0, 0.01, \dots, 0.20\}$,
+For a top-heavy contest with a single entry, Algorithm~4 of~\cite{hs} solves, for each $\lambda$ in their grid $\Lambda = \{0, 0.01, \dots, 0.20\}$,
 \[
 x_\lambda = \argmax_{x \in \mathcal{W}} \; x^\top \mu + \lambda\bigl(x^\top \Sigma x - 2\, x^\top \sigma_{\delta,G}\bigr),
 \]
-where $\mu$ and $\Sigma$ are the mean and covariance of player scores and $\sigma_{\delta,G}$ is the vector of covariances between each player's score and $G$. The term in parentheses is the variance of our score minus $G$, up to a constant: a positive $\lambda$ rewards variance and penalizes lineups that score well only when the field does. We use the exact $\mu$ and $\Sigma$ of the score model and estimate $\sigma_{\delta,G}$ from the generation scenarios.
+where $\mu$ and $\Sigma$ are the mean and covariance of player scores and $\sigma_{\delta,G}$ is the vector of covariances between each player's score and $G$. The term in parentheses is the variance of our score minus $G$, up to a constant. Even a strong lineup usually scores below $G$, so extra variance raises its chance of finishing above it: a positive $\lambda$ rewards variance, and penalizes lineups that score well only when the field does. We use the exact $\mu$ and $\Sigma$ of the score model and estimate $\sigma_{\delta,G}$ from the generation scenarios.
 
 The objective is a binary quadratic program. Because $x$ is binary, $x_i^2 = x_i$, and each product $x_i x_j$ for the 312 correlated pairs can be replaced by a continuous $y_{ij}$ with the standard linear constraints ($y_{ij} \le x_i$, $y_{ij} \le x_j$ when its coefficient is positive; $y_{ij} \ge x_i + x_j - 1$ when negative), which reproduce $x_i x_j$ exactly at the optimum. The resulting mixed-integer linear program solves in under a second per $\lambda$ with the HiGHS solver (through SciPy). The 21 values of $\lambda$ give 9 distinct lineups (6 with normal scores); as $\lambda$ grows they trade projected points (from 102.7 down to 84.0) for lower covariance with the field.
 
 \subsection{Extension (i): mean--upside-CVaR}
 
-The upper conditional value-at-risk of a random variable $Y$ is the average of its best outcomes, $\ucvar_\alpha(Y) = \E[\,Y \mid Y \ge q_\alpha(Y)\,]$, where $q_\alpha$ is the $\alpha$-quantile; on $S$ scenarios it is the average of the largest $k = (1-\alpha)S$ values. In portfolio optimization, CVaR usually means the opposite tail: the average of the worst outcomes (losses), which an investor wants to make small~\cite{ru}. We call our objective \emph{mean--upside-CVaR} to make clear that it averages the best outcomes and makes them large. Our candidates solve, for each $\lambda \in \{0, 0.1, \dots, 1\}$,
+The upper conditional value-at-risk $\ucvar_\alpha(Y) = \E[\,Y \mid Y \ge q_\alpha(Y)\,]$ of a random variable $Y$ is the average of its best outcomes, where $q_\alpha$ is the $\alpha$-quantile; on $S$ scenarios it is the average of the largest $k = (1-\alpha)S$ values. In portfolio optimization CVaR usually averages the worst outcomes (losses), which an investor wants small~\cite{ru}; we say \emph{upside} CVaR because ours averages the best outcomes and makes them large. Our candidates solve, for each $\lambda \in \{0, 0.1, \dots, 1\}$,
 \[
 x_\lambda = \argmax_{x \in \mathcal{W}} \; (1-\lambda)\, x^\top \mu + \lambda \, \ucvar_\alpha\bigl(x^\top \delta_s - G_s\bigr),
 \]
 over the $S = 1{,}000$ generation scenarios with $\alpha = 0.95$, so the tail is the best $k = 50$ scenarios. Unlike variance, this objective does not reward downside spread; it measures upside against the field's actual winning score in the same scenario rather than through a covariance; and it uses the simulated scenarios directly, so it does not rely on normality.
 
-Maximizing an upper-tail average is maximizing a convex function, so it is harder than the paper's problem. An exact formulation adds a binary variable per scenario that marks the top~$k$, but with $S = 1{,}000$ the HiGHS solver could not prove optimality within 240~s for any $\lambda$ we tried. We therefore use an ascent method. Given the current lineup $x$, let $T(x)$ be its $k$ best scenarios and solve the linear problem
+Maximizing an upper-tail average is maximizing a convex function, so it is harder than the mean--variance problem. An exact formulation adds a binary variable per scenario that marks the top~$k$, but with $S = 1{,}000$ the HiGHS solver could not prove optimality within 240~s for any $\lambda$ we tried. We therefore use an ascent method. Given the current lineup $x$, let $T(x)$ be its $k$ best scenarios and solve the linear problem
 \[
 x^{+} = \argmax_{x' \in \mathcal{W}} \; (1-\lambda)\, x'^\top \mu + \frac{\lambda}{k} \sum_{s \in T(x)} \bigl(x'^\top \delta_s - G_s\bigr).
 \]
@@ -112,7 +115,7 @@ Writing $f$ for the objective and $\bar Y_T(x)$ for the average of $x^\top\delta
 \[
 f(x^{+}) \;\ge\; (1-\lambda)\, x^{+\top}\mu + \lambda\, \bar Y_{T(x)}(x^{+}) \;\ge\; (1-\lambda)\, x^\top\mu + \lambda\, \bar Y_{T(x)}(x) \;=\; f(x),
 \]
-because the best $k$ scenarios of $x^{+}$ average at least as much as any other $k$, and $x^{+}$ is optimal for the middle expression. So the objective never decreases. We repeat until it stops improving, which took at most three steps, from 60 random starts plus the paper's candidates; each $\lambda$ takes about 2~s. The method finds a local optimum only, so we compared it with the best solutions the exact formulation found in 240~s (Table~\ref{tab:ascent}): on our 1{,}000 scenarios the ascent was as good or better at every $\lambda$ tested.
+because the best $k$ scenarios of $x^{+}$ average at least as much as any other $k$, and $x^{+}$ is optimal for the middle expression. So the objective never decreases. We repeat until it stops improving, which took at most three steps, from 60 random starts plus the mean--variance candidates; each $\lambda$ takes about 2~s. The method finds a local optimum only, so we compared it with the best solutions the exact formulation found in 240~s (Table~\ref{tab:ascent}): on our 1{,}000 scenarios the ascent was as good or better at every $\lambda$ tested.
 
 \begin{table}[h]
 \centering
@@ -132,11 +135,11 @@ $\lambda$ & Ascent (used) & Exact MILP, best in 240\,s & Best of 9{,}999 field l
 
 The 11 values of $\lambda$ give only 3 distinct lineups. For $\lambda \le 0.6$ the optimum is the maximum-projection lineup itself: in a field this weak, the lineup most likely to beat $G$ is mostly the one that scores the most.
 
-\textbf{Checks.} For both methods, $\lambda = 0$ returns the maximum-projection lineup, and at every $\lambda$ the chosen lineup scores at least as well on its own objective as every lineup in a simulated field of 9{,}999 distinct opponents (and, for mean--upside-CVaR, every paper candidate). Lineup standard deviations computed from the exact covariance agree with the simulated ones to within 2\% (median).
+\textbf{Checks.} For both methods, $\lambda = 0$ returns the maximum-projection lineup, and at every $\lambda$ the chosen lineup scores at least as well on its own objective as every lineup in a simulated field of 9{,}999 distinct opponents (and, for mean--upside-CVaR, every mean--variance candidate). Lineup standard deviations computed from the exact covariance agree with the simulated ones to within 2\% (median).
 
 \section{Importance sampling for selection}\label{sec:is}
 
-The last step of both methods ranks the candidates by estimated expected payout. The best candidates differ by tens of cents, while one contest pays anywhere from \$0 to \$850, and most of a lineup's expected payout comes from the rare contests in which it finishes near the top. With 5{,}000 crude contests the standard error of a candidate's estimate is \$0.34--0.56, 9--22\% of the estimate and as large as the gaps being compared. Importance sampling (IS) spends more of the simulation on the contests that matter.
+The last step of both methods ranks the candidates by estimated expected payout. The best candidates differ by tens of cents, while one contest pays anywhere from \$0 to \$850, and most of a lineup's expected payout comes from the rare contests in which it finishes near the top. With 5{,}000 crude Monte Carlo contests the standard error of a candidate's estimate is \$0.34--0.56, 9--22\% of the estimate and as large as the gaps being compared. Importance sampling (IS) spends more of the simulation on the contests that matter.
 
 \textbf{Estimator.} Opponents enter before the games are played, so we draw the field from its model as before and change only the distribution of the latent normal vector $Z$ behind the player scores. Given the field, the payout of candidate $k$ is a function $f_k(Z)$. If $Z_1, \dots, Z_n$ are drawn from a proposal density $q$ instead of $\varphi_R$, the $N(0,R)$ density, then
 \[
@@ -144,7 +147,7 @@ The last step of both methods ranks the candidates by estimated expected payout.
 \]
 is unbiased for every candidate at once, from the same draws, so comparisons between candidates stay paired.
 
-\textbf{Shift direction.} A lineup is paid when it beats the field, not merely when it scores a lot: a week in which our quarterback has a big game helps little if a third of the field owns him too. For candidate $x_k$ and a field in which $n_i$ of the $O$ opponents own player $i$, let $a_k$ be the gradient of our score minus the field's average score at $Z = 0$, $a_{k,i} = (x_{k,i} - n_i/O)\, s_i e^{m_i}$ ($\sigma_i$ in place of $s_i e^{m_i}$ for normal scores), and let $\theta_k = t\, R a_k / \sqrt{a_k^\top R a_k}$. Under $N(\theta_k, R)$ the linearized gap $a_k^\top Z$ has its mean raised by $t$ standard deviations and its spread unchanged. The directions depend on ownership, so they are recomputed for every field.
+\textbf{Shift direction.} A lineup is paid when it beats the field, not merely when it scores a lot: a week in which our quarterback has a big game helps little if a third of the field owns him too. For candidate $x_k$ and a field in which $n_i$ of the $O$ opponents own player $i$, let $a_k$ be the gradient of our score minus the field's average score at $Z = 0$, $a_{k,i} = (x_{k,i} - n_i/O)\, s_i e^{m_i}$ ($\sigma_i$ in place of $s_i e^{m_i}$ for normal scores), and let $\theta_k = t\, R a_k / \sqrt{a_k^\top R a_k}$. Under $N(\theta_k, R)$ the linearized gap $a_k^\top Z$ has its mean raised by $t$ standard deviations and its spread unchanged. In words, the shift makes the players our lineup owns and the field mostly does not score higher, so more of the simulated contests are ones in which candidate $k$ finishes near the top. The directions depend on ownership, so they are recomputed for every field.
 
 \textbf{Defensive mixture.} A shift that suits one candidate can starve another of useful draws, so we sample from the mixture
 \[
@@ -159,7 +162,7 @@ over the $K = 11$ distinct candidates of both methods (8 with normal scores). Be
 
 \begin{table}[h]
 \centering
-\small
+\footnotesize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{llccccc}
 \toprule
@@ -180,62 +183,62 @@ Mean--upside-CVaR & 0.7--0.8 & 100.8 & 3.36 (0.35) & 2.96 (0.23) & 2.75 (0.12) &
  & 0.9--1.0 & 99.0 & 2.38 (0.46) & 3.53 (0.31) & 3.46 (0.16) & 2.3 \\
 \bottomrule
 \end{tabular}
-\caption{Expected payout per \$1 entry of each distinct candidate (SE clustered by field). Crude MC and IS use the same 50 selection fields $\times$ 100 draws; the check run is an independent 400 $\times$ 100. Bold: each estimator's choice within each method. Crude SEs are those the check run implies for 50 fields; variance reduction is (crude SE / IS SE)$^2$.}
+\caption{Expected payout per \$1 entry of each distinct candidate (SE clustered by field). Crude MC and IS use the same 50 selection fields $\times$ 100 draws; the check run is an independent 400 $\times$ 100. Proj.: projected points. The first row is the maximum-projection lineup, which both methods produce for small $\lambda$. Bold: each estimator's choice within each method. Crude SEs are those the check run implies for 50 fields; variance reduction is (crude SE / IS SE)$^2$.}
 \label{tab:is}
 \end{table}
 
-One caution about measuring the gain: because payouts are driven by rare large wins, a crude standard error from only 50 fields is itself unreliable, since a sample with few big wins understates both the mean and its standard error. (For the mean--upside-CVaR lineup at $\lambda \ge 0.9$, the crude estimate of \$2.38 had a 50-field standard error of \$0.22, but the check run gives \$3.46.) We therefore measure crude precision by the standard error the check run implies for 50 fields, its own times $\sqrt{400/50}$. The IS standard errors pass the same check with their own 50-field values (largest $|z| = 2.07$).
+Because payouts are driven by rare large wins, a crude standard error from only 50 fields is itself unreliable: a sample with few big wins understates both the mean and its standard error (the crude estimate for the mean--upside-CVaR $\lambda \ge 0.9$ lineup was \$2.38, SE \$0.22, against \$3.46 in the check run). We therefore measure crude precision by the check run's standard error scaled to 50 fields, $\times\sqrt{400/50}$.
 
-\textbf{Which $\lambda$ is chosen.} Both estimators choose $\lambda^* = 0.05$ for the paper's method and $\lambda = 0$, the maximum-projection lineup, for mean--upside-CVaR, and in both cases this is the candidate with the highest payout in the check run. With normal scores, IS chose the check run's best mean--variance candidate ($\lambda = 0.06$) and crude Monte Carlo did not ($\lambda = 0.04$). One selection cannot show that IS picks the best candidate more often; Section~\ref{sec:results} repeats the selection 50 times at equal budgets.
+\textbf{Which $\lambda$ is chosen.} Both estimators choose $\lambda^* = 0.05$ for the mean--variance method and $\lambda = 0$, the maximum-projection lineup, for mean--upside-CVaR, and in both cases this is the candidate with the highest payout in the check run. With normal scores, IS chose the check run's best mean--variance candidate ($\lambda = 0.06$) and crude Monte Carlo did not ($\lambda = 0.04$). Section~\ref{sec:results} repeats the selection 50 times to test whether IS picks the best candidate more often.
 
 \section{Results}\label{sec:results}
 
-Each strategy combines a construction method with an estimator for choosing $\lambda$: the paper's method as published (mean--variance, crude Monte Carlo), each extension on its own, and both together (mean--upside-CVaR chosen by importance sampling). The benchmarks are the maximum-projection lineup and a typical field lineup. All play the same 40{,}000 test contests.
+Each strategy combines a construction method with an estimator for choosing $\lambda$: Haugh and Singal's method as published (mean--variance candidates chosen by crude Monte Carlo), each extension on its own, and both together (mean--upside-CVaR chosen by importance sampling). The benchmarks are the maximum-projection lineup and a typical field lineup. All play the same 40{,}000 test contests.
 
 \subsection{Out-of-sample comparison}
 
 \begin{table}[h]
 \centering
-\small
+\footnotesize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{llcccccc}
 \toprule
 Strategy & $\lambda^*$ & Proj. & Payout (SE) & ROI & Cash & Top 1\% & Top 0.1\% \\
 \midrule
 \multicolumn{8}{l}{\emph{Lognormal player scores}} \\
-Paper: mean--variance, crude MC & 0.05 & 97.3 & 3.84 (0.17) & $+284\%$ & 35.6\% & 4.6\% & 0.86\% \\
+Mean--variance, crude MC & 0.05 & 97.3 & 3.84 (0.17) & $+284\%$ & 35.6\% & 4.6\% & 0.86\% \\
 \quad + importance sampling & 0.05 & \multicolumn{6}{c}{same lineup} \\
 Mean--upside-CVaR, crude MC or IS & 0 & \multicolumn{6}{c}{same lineup as maximum projection} \\
 Maximum projection & --- & 102.7 & 3.59 (0.15) & $+259\%$ & 45.9\% & 4.4\% & 0.66\% \\
 Typical field lineup & --- & 89.3 & 0.85 (0.00) & $-14.5\%$ & 20.0\% & 1.0\% & 0.10\% \\
 \addlinespace
 \multicolumn{8}{l}{\emph{Normal player scores}} \\
-Paper: mean--variance, crude MC & 0.04 & 100.1 & 5.90 (0.22) & $+490\%$ & 42.7\% & 6.4\% & 1.32\% \\
+Mean--variance, crude MC & 0.04 & 100.1 & 5.90 (0.22) & $+490\%$ & 42.7\% & 6.4\% & 1.32\% \\
 \quad + importance sampling & 0.06 & 98.9 & 6.23 (0.26) & $+523\%$ & 40.2\% & 6.5\% & 1.46\% \\
 Mean--upside-CVaR, crude MC or IS & 0 & \multicolumn{6}{c}{same lineup as maximum projection} \\
 Maximum projection & --- & 102.7 & 5.30 (0.21) & $+430\%$ & 47.1\% & 6.3\% & 1.11\% \\
 Typical field lineup & --- & 89.3 & 0.85 (0.00) & $-14.8\%$ & 20.0\% & 1.0\% & 0.10\% \\
 \bottomrule
 \end{tabular}
-\caption{Out-of-sample results on 40{,}000 test contests. Payout per \$1 entry (SE clustered by field); ``Cash'' is the share of contests in which the lineup is paid. Typical field lineup: 200 per field, drawn like the opponents.}
+\caption{Out-of-sample results on 40{,}000 test contests. Payout per \$1 entry (SE clustered by field); Proj.: projected points; ROI: payout minus the \$1 fee; ``Cash'', ``Top 1\%'' and ``Top 0.1\%'': share of contests in which the lineup is paid, or finishes in the top 1\% or 0.1\% of entries. Typical field lineup: 200 per field, drawn like the opponents.}
 \label{tab:test}
 \end{table}
 
-In Table~\ref{tab:test} every optimized lineup returns several times its entry fee while the typical entry loses the rake. These absolute returns are not realistic, because our simulated opponents do not optimize (Section~\ref{sec:conclusions}); the comparisons \emph{between} methods are the point.
+In Table~\ref{tab:test} every optimized lineup returns several times its fee while the typical entry loses the rake; these returns are unrealistic because our opponents do not optimize (Section~\ref{sec:conclusions}), so the comparisons \emph{between} methods are the point.
 
-Mean--upside-CVaR selected $\lambda = 0$ with both estimators and both score models, so as a strategy it coincides with the maximum-projection lineup. Its other candidates are not much worse (with lognormal scores the $\lambda \ge 0.9$ lineup earns \$3.46 against \$3.58 over the 80{,}000 check and test contests), but none is better.
+Mean--upside-CVaR selected $\lambda = 0$ with both estimators and both score models, so as a strategy it coincides with the maximum-projection lineup. Its other candidates are not much worse (lognormal, $\lambda \ge 0.9$: \$3.46 against \$3.58 on 80{,}000 contests), but none is better.
 
-With lognormal scores, the paper's $\lambda^* = 0.05$ lineup earns \$0.24 more than maximum projection (SE 0.23; 95\% CI $-\$0.20$ to \$0.69; $p = 0.29$). The difference is not significant. The two lineups have the profile the paper's method intends: by giving up about 5 projected points to stack a quarterback with two of his receivers, the paper's lineup cashes less often (35.6\% against 45.9\%) but reaches the top 0.1\% more often (0.86\% against 0.66\%).
+With lognormal scores, the mean--variance $\lambda^* = 0.05$ lineup earns \$0.24 more than maximum projection (SE 0.23; 95\% CI $-\$0.20$ to \$0.69; $p = 0.29$), not significant. The two lineups have the profile Haugh and Singal's method intends: by giving up about 5 projected points to stack a quarterback with two of his receivers, the mean--variance lineup cashes less often (35.6\% against 45.9\%) but reaches the top 0.1\% more often (0.86\% against 0.66\%).
 
 With normal scores the two estimators chose different candidates. The importance-sampling choice ($\lambda^* = 0.06$) beats maximum projection by \$0.94 (SE 0.34; 95\% CI \$0.27 to \$1.61; Holm-adjusted $p = 0.018$). The crude choice ($\lambda^* = 0.04$) beats it by \$0.60 ($p = 0.049$, Holm-adjusted 0.099), and the difference between the two choices, \$0.34, is not significant ($p = 0.27$) in a single selection. (Holm corrections are over the distinct pairs of lineups compared within each score model.)
 
 \subsection{Does importance sampling choose better lineups?}
 
-We repeated the selection step 50 times with fresh fields and score draws, at budgets of 500, 1{,}000 and 2{,}000 contests (5, 10 and 20 fields of 100 draws), with the same fields and number of draws for both estimators. Each chosen lineup is scored by its \emph{reference payout}, its average over the check and test runs (80{,}000 contests not used in selection; standard errors \$0.09--0.18).
+We repeated the selection step 50 times with fresh fields and score draws, at budgets of 500, 1{,}000 and 2{,}000 contests (5, 10 and 20 fields of 100 draws, the same for both estimators). Each chosen lineup is scored by its \emph{reference payout}, its average over the check and test runs (80{,}000 contests not used in selection; standard errors \$0.09--0.18).
 
 \begin{table}[h]
 \centering
-\small
+\footnotesize
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{lllcccccc}
 \toprule
@@ -254,37 +257,74 @@ Normal & Mean--variance & Crude MC & 30\% & 28\% & 32\% & 5.60 & 5.71 & 5.76 \\
  & & IS & 48\% & 48\% & 42\% & 5.15 & \textbf{5.14} & 5.13 \\
 \bottomrule
 \end{tabular}
-\caption{Repeated selection, 50 repeats per budget (selection contests). ``Chose the best'': share of repeats choosing the candidate with the highest reference payout (SE about 7 points). Payout: average reference payout of the chosen lineup per \$1. Bold: IS better than crude MC (paired test over repeats, 5\% level).}
+\caption{Repeated selection: 50 repeats at each budget of 500, 1{,}000 or 2{,}000 selection contests. ``Chose the best'': share of repeats choosing the candidate with the highest reference payout (SE about 7 points). Payout: average reference payout of the chosen lineup per \$1. Bold: IS better than crude MC (paired test over repeats, 5\% level).}
 \label{tab:reps}
 \end{table}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.8\textwidth]{figures/is_selection.pdf}
-\caption{Paper's method: average reference payout of the lineup chosen in 50 repeated selections ($\pm 1$ SE), by selection budget and estimator. The dotted line is the payout of the best mean--variance candidate.}
+\includegraphics[width=0.56\textwidth]{figures/is_selection.pdf}
+\caption{Mean--variance candidates: average reference payout of the lineup chosen in 50 repeated selections ($\pm 1$ SE), by selection budget and estimator. The dotted line is the payout of the best mean--variance candidate.}
 \label{fig:reps}
 \end{figure}
 
-For the paper's mean--variance candidates, importance sampling chooses better (Table~\ref{tab:reps}, Figure~\ref{fig:reps}). With lognormal scores it raises the chance of choosing the best candidate from 20\% to 50\% at 500 contests, and the payout of the chosen lineup by \$0.37 per entry ($p < 0.001$, paired over repeats); the gain shrinks to \$0.24 ($p = 0.002$) at 1{,}000 contests and \$0.11 ($p = 0.06$) at 2{,}000, as crude Monte Carlo catches up. Importance sampling with 1{,}000 contests did at least as well as crude Monte Carlo with 2{,}000 (\$3.75 against \$3.70). With normal scores the gain appears from 1{,}000 contests on (\$0.22 and \$0.19, both $p = 0.008$). Both still fall short of the best candidate, since several candidates are within a few tens of cents of each other.
-
-For the mean--upside-CVaR candidates the gains are small (\$0.02 to \$0.09, significant at the 5\% level only at 1{,}000 contests with normal scores). Its candidates are close in value, so a wrong choice costs little.
+For the mean--variance candidates, importance sampling chooses better (Table~\ref{tab:reps}, Figure~\ref{fig:reps}). With lognormal scores it raises the chance of choosing the best candidate from 20\% to 50\% at 500 contests, and the payout of the chosen lineup by \$0.37 per entry ($p < 0.001$, paired over repeats); the gain shrinks to \$0.24 ($p = 0.002$) at 1{,}000 contests and \$0.11 ($p = 0.06$) at 2{,}000, as crude Monte Carlo catches up. Importance sampling with 1{,}000 contests did at least as well as crude Monte Carlo with 2{,}000 (\$3.75 against \$3.70). With normal scores the gain appears from 1{,}000 contests on (\$0.22 and \$0.19, both $p = 0.008$). For the mean--upside-CVaR candidates, which are close in value, the gains are small (\$0.02 to \$0.09).
 
 \subsection{Normal or right-skewed scores?}
 
-The shape of the score distribution matters, but not in the direction we expected. Under normal scores the winning bar is lower and steadier ($G$ has mean 141.1 and SD 10.9, against 148.9 and 20.0 with lognormal scores), so every optimized lineup earns more. The paper's method gains more over maximum projection under normal scores (\$0.60 to \$0.94) than under lognormal scores (\$0.24, not significant), which is consistent with its derivation from a normal approximation. We expected right-skewed scores to reward an objective that looks directly at the upper tail; instead, mean--upside-CVaR selected the maximum-projection lineup under both models. One possible reason is noise: the tail is the average of only 50 of 1{,}000 generation scenarios, so lineups that look best on it partly owe that to chance (the optimizer's curse again).
+The shape of the score distribution matters, but not as we expected. Under normal scores the winning bar is lower and steadier ($G$ has mean 141.1 and SD 10.9, against 148.9 and 20.0 with lognormal scores), so every optimized lineup earns more, and the mean--variance method gains more over maximum projection (\$0.60 to \$0.94, against \$0.24 and not significant), consistent with its derivation from a normal approximation. Right-skewed scores did not reward our upper-tail objective: mean--upside-CVaR selected maximum projection under both models, possibly because its tail is the average of only 50 of 1{,}000 scenarios, so lineups that look best on it partly owe that to chance (the optimizer's curse).
+
+\subsection{A real payout table}\label{sec:real}
+
+We reran Sections~\ref{sec:is}--\ref{sec:results} with the real table of the 2017 Millionaire Maker~\cite{ffn}, the season in which Haugh and Singal played on FanDuel (321{,}100 entries at \$20; \$1 million, 18\% of the pool, to first; 24.7\% paid), rescaled to our contest by percentile: our rank $r$ of $N$ receives the share of the real pool paid to real ranks $(r-1)M/N$ to $rM/N$, $M = 321{,}100$. Our winner gets what the real top 32 got, 28\% of the pool (\$2{,}391 per \$1); the rake stays at 15\%. We also ran the real table with 100{,}000 opponents, where first place gets \$20{,}052 (23.6\% of the pool). The candidates do not depend on the payout table, so only selection and testing change.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Lognormal scores} & \multicolumn{3}{c}{Normal scores} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & \begin{tabular}[b]{@{}c@{}}Power law\\10k\end{tabular} & \begin{tabular}[b]{@{}c@{}}Real\\10k\end{tabular} & \begin{tabular}[b]{@{}c@{}}Real\\100k\end{tabular} & \begin{tabular}[b]{@{}c@{}}Power law\\10k\end{tabular} & \begin{tabular}[b]{@{}c@{}}Real\\10k\end{tabular} & \begin{tabular}[b]{@{}c@{}}Real\\100k\end{tabular} \\
+\midrule
+Mean--variance, crude MC & 0.05: 3.84 & 0.08: 2.76 & 0: 2.62 & 0.04: 5.90 & 0.10: 6.63 & 0.06: 13.84 \\
+Mean--variance + IS & 0.05: 3.84 & 0.05: 4.80 & 0.03: 5.32 & 0.06: 6.23 & 0.06: 8.85 & 0: 8.51 \\
+Mean--upside-CVaR + IS & 0: 3.59 & 0.9: 4.13 & 1: 5.50 & 0: 5.30 & 0.9: 6.58 & 1: 11.70 \\
+Max.\ projection (SE) & 3.59 (0.15) & 4.34 (0.39) & 2.62 (0.51) & 5.30 (0.21) & 6.74 (0.51) & 8.51 (1.79) \\
+IS variance reduction (median) & 2.8 & 3.6 & 7.9 & 4.8 & 5.5 & 9.1 \\
+Best mean--variance cand.: gain & 0.38 & 0.75 & 3.84 & 0.87 & 1.89 & 2.91 \\
+Best mean--U-CVaR cand.: gain & 0 & 0 & 2.55 & 0 & 0 & 2.99 \\
+Repeated selection, IS $-$ crude & .37/.24/.11 & .25/.06/.31 & .58/.41/.71 & .05/.22/.19 & $-$.24/.06/.31 & .37/.44/.44 \\
+\bottomrule
+\end{tabular}
+\caption{Power-law versus real 2017 payout table (\$ per \$1 entry; 10k/100k: number of opponents). Rows 1--3: $\lambda^*$: test payout of the chosen lineup. Mean--upside-CVaR with crude MC is not shown: it always chose $\lambda = 0$, the maximum-projection lineup. The last three rows use reference payouts; ``gain'' is the best candidate's payout above maximum projection; repeated selection: mean--variance candidates, 500/1{,}000/2{,}000 contests.}
+\label{tab:real}
+\end{table}
+
+\textbf{Reading Table~\ref{tab:real}.} Each score model has three columns: our power-law table with 10{,}000 opponents (the results of Sections~\ref{sec:is}--\ref{sec:results}), the real table with 10{,}000 opponents, and the real table with 100{,}000. The first three rows are the strategies of Table~\ref{tab:test}: the $\lambda^*$ each one chose on 5{,}000 selection contests and that lineup's average payout on the 40{,}000 test contests. Row~4 is the benchmark, maximum projection, with its standard error, a guide to how precisely each column's test payouts are measured. Row~5 is the median variance reduction of importance sampling over crude Monte Carlo across the candidates. The two ``gain'' rows ask how good each method's candidate set is: the reference payout of its best candidate minus that of maximum projection, which is what the method would earn over maximum projection if selection were perfect. Since $\lambda = 0$ is maximum projection in both methods, a gain is never negative, and 0 means no candidate beats it. The last row is the gap between the payouts of the lineups chosen by importance sampling and by crude Monte Carlo, averaged over the 50 repeated selections of Section~\ref{sec:results}, at budgets of 500, 1{,}000 and 2{,}000 contests; a positive value favors importance sampling.
+
+\textbf{A good candidate is worth more in a more top-heavy contest.} The best mean--variance candidate gains \$0.38, \$0.75 and \$3.84 over maximum projection with lognormal scores, and \$0.87, \$1.89 and \$2.91 with normal scores, as the payouts become more top-heavy and the field larger. Our mean--upside-CVaR candidates gain nothing at 10{,}000 opponents, but with 100{,}000 its best candidates ($\lambda = 0.7$--1) gain \$2.55 and \$2.99: the only setting in which our upper-tail objective helps.
+
+\textbf{Choosing that candidate is harder.} Payouts are noisier with the real table: the standard error of maximum projection grows from \$0.15 to \$0.39 and \$0.51 (lognormal) and from \$0.21 to \$0.51 and \$1.79 (normal). With 10{,}000 opponents, crude Monte Carlo chose a poor mean--variance candidate under both score models ($\lambda^* = 0.08$ and 0.10). With lognormal scores that lineup earned \$2.76, \$1.59 below maximum projection (Holm-adjusted $p = 0.006$). Importance sampling chose the best candidate ($\lambda^* = 0.05$ and 0.06), which beat maximum projection by \$0.46 ($p = 0.42$) and \$2.12 (Holm-adjusted $p = 0.054$). With 100{,}000 opponents, single selections were unreliable in both directions. With lognormal scores crude Monte Carlo chose maximum projection, while both importance-sampling choices beat it by \$2.70 and \$2.88 (Holm-adjusted $p = 0.083$). With normal scores, importance sampling chose maximum projection for the mean--variance method, while crude Monte Carlo's choice ($\lambda^* = 0.06$) earned the most of any strategy, \$5.33 more (Holm-adjusted $p = 0.19$). No selected strategy beats maximum projection significantly at 100{,}000 opponents.
+
+\textbf{Importance sampling matters more as the contest grows.} Its variance reduction rises from 2.8 to 3.6 to 7.9 (lognormal) and from 4.8 to 5.5 to 9.1 (normal), because more of each lineup's expected payout comes from the rare wins that the shifted draws target. Repeated selection shows the same trend. With the power-law table the gain from importance sampling shrinks as the budget grows and crude Monte Carlo catches up. With the real table and 10{,}000 opponents the gain is mixed and clear only at 2{,}000 contests (\$0.31; $p = 0.03$ and 0.06). With 100{,}000 opponents importance sampling chose better lineups at every budget, for both methods and both score models (12 of 12 cases, \$0.28 to \$1.12; 5 significant at the 5\% level): even 2{,}000 crude contests were not enough to catch up.
+
+In short, the real payout table raises both the value of a good lineup and the difficulty of finding one, and the larger and more top-heavy the contest, the more the choice of estimator matters.
 
 \section{Conclusions}\label{sec:conclusions}
 
-We asked whether a lineup built and chosen for its upper-tail performance relative to the field beats a typical entry, the paper's method and the maximum-projection lineup by a statistically significant margin. Our mean--upside-CVaR objective does not: after selection it is the maximum-projection lineup. The paper's mean--variance method beats maximum projection significantly only with normal player scores; with right-skewed scores its advantage (\$0.24 per \$1 entry) is not distinguishable from zero in 40{,}000 contests.
+We asked whether a lineup built and chosen for its upper-tail performance relative to the field beats a typical entry, Haugh and Singal's mean--variance method and the maximum-projection lineup by a statistically significant margin. Our mean--upside-CVaR objective does not: with our power-law table it selects the maximum-projection lineup. The mean--variance method beats maximum projection significantly only with normal player scores; with right-skewed scores its advantage (\$0.24 per \$1 entry) is not distinguishable from zero in 40{,}000 contests.
 
-Our clearest positive result is about simulation rather than strategy. Choosing among candidates is an estimation problem dominated by rare events. Importance sampling that shifts player scores toward weeks in which each candidate beats the field, mixed with unshifted draws, estimates all candidates at once without bias and with 1.3 to 6.6 times less variance; in repeated selections it chose the paper's best candidate far more often than crude Monte Carlo and matched it with about half the budget. Crude standard errors from a few dozen fields, by contrast, understate the uncertainty of heavy-tailed payouts, so comparisons should rest on large or repeated runs.
+Our clearest positive result is about simulation rather than strategy. Choosing among candidates is an estimation problem dominated by rare events. Importance sampling that shifts player scores toward weeks in which each candidate beats the field, mixed with unshifted draws, estimates all candidates at once without bias and with 1.3 to 6.6 times less variance, and in repeated selections it chose the best mean--variance candidate far more often than crude Monte Carlo. Crude standard errors from a few dozen fields understate the uncertainty of heavy-tailed payouts, so comparisons should rest on large or repeated runs. With the real 2017 payout table a single crude selection chose badly under both score models and importance sampling did not; with 100{,}000 opponents the best mean--upside-CVaR candidates beat maximum projection, but no selected strategy did so significantly.
 
-\textbf{Limitations.} The slate is synthetic (80 players in 4 games) and the opponents' ownership model is not fitted to data, which makes the field weak and the absolute returns unrealistic; real fields include optimized lineups, which would raise $G$ and shrink every return. Our contest has 10{,}001 entries rather than about 150{,}000, and its payout table gives first place 10\% of the pool against 36--40\% in the real contest, which understates the value of upside and may be why tail-seeking lineups gain so little. We studied a single entry, one tail level ($\alpha = 0.95$) and one opponent model. With real projections, ownership data and payout tables, the same pipeline could test these conclusions in actual contests.
+\textbf{Limitations.} The slate is synthetic (80 players in 4 games) and the ownership model is not fitted to data, so the field is weak and absolute returns are unrealistic; optimized opponent lineups would raise $G$ and shrink every return. Most of our contests have 10{,}001 entries rather than about 150{,}000, and the real payout table is rescaled to the contest size by percentile. We studied a single entry, one tail level ($\alpha = 0.95$) and one opponent model. With real projections and ownership data, the same pipeline could test these conclusions in actual contests.
 
 \begin{thebibliography}{9}\footnotesize\setlength\itemsep{0pt}\raggedright
 \bibitem{hs} M.~B. Haugh and R.~Singal. How to play fantasy sports strategically (and win). Working paper, version of May~23, 2019.
 \bibitem{ru} R.~T. Rockafellar and S.~Uryasev. Optimization of conditional value-at-risk. \emph{Journal of Risk}, 2(3):21--41, 2000.
 \bibitem{curse} J.~E. Smith and R.~L. Winkler. The optimizer's curse: skepticism and postdecision surprise in decision analysis. \emph{Management Science}, 52(3):311--322, 2006.
+\bibitem{ffn} FFNation. 2017 Millionaire Maker payout table. \url{https://ffnation.com/draftkings-nfl-million-dollar-winning-lineups-2017/}
 \bibitem{dk9} DraftKings Network. Millionaire winning lineup breakdown, Week 9, 2025. \url{https://dknetwork.draftkings.com/2025/11/03/draftkings-fantasy-football-millionaire-winning-lineup-breakdown-week-9-2025-2/}
 \bibitem{dk15} DraftKings Network. Millionaire winning lineup breakdown, Week 15, 2025. \url{https://dknetwork.draftkings.com/2025/12/15/draftkings-fantasy-football-millionaire-winning-lineup-breakdown-week-15-2025/}
 \end{thebibliography}
