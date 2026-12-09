@@ -1,7 +1,6 @@
 % AMS 553 / CSE 529 final report, simplified version.
-% All results come from DFS_simplified.ipynb in this folder (seed 42), except the
-% typical-entry check and the per-candidate columns of Table 1 that the notebook
-% computes but does not print (same seeds and random streams).
+% All results come from DFS_simplified.ipynb in this folder (seed 42); the last cell
+% prints the per-candidate table, finish rates, p-values and the typical-entry check.
 % Build from this folder:   latexmk -pdf report.tex
 % Length rule: at least 4 pages including title, names, figures and tables (no code);
 % the instructor wants it brief; we aim for fewer than 10 pages.
@@ -55,7 +54,7 @@ Our question is whether choosing $\lambda$ by importance sampling, or by an uppe
 
 \subsection{Slate and player scores}
 
-We use a synthetic slate of 8 teams in 4 games, with 10 fictional players per team (1 QB, 2 RB, 4 WR, 2 TE, 1 defense), 80 players in all. Each player has a projected mean $\mu_i$, scaled by a random team-strength factor, and a standard deviation $\sigma_i = c_i\mu_i$ with a coefficient of variation $c_i$ between 0.40 (quarterbacks) and 0.85 (backup receivers). Salaries are linear in projection with multiplicative noise, so some players are under- or over-priced, as on a real slate.
+We use a synthetic slate of 8 teams in 4 games, with 10 fictional players per team (1 QB, 2 RB, 4 WR, 2 TE, 1 defense), 80 players in all. Each player has a salary, a projected mean $\mu_i$ and a standard deviation $\sigma_i = c_i\mu_i$ with a coefficient of variation $c_i$ between 0.40 (quarterbacks) and 0.85 (backup receivers and tight ends). Salaries rise with projection (correlation 0.95--0.97 for running backs, receivers and tight ends, weaker for quarterbacks and defenses), so some players are under- or over-priced, as on a real slate.
 
 Scores follow a Gaussian copula. Let $Z \sim N(0, R)$. With \emph{normal} marginals, as Haugh and Singal assume, player $i$ scores $X_i = \mu_i + \sigma_i Z_i$. With \emph{lognormal} marginals,
 \[
@@ -94,7 +93,7 @@ x_\lambda = \argmax_{x \in \mathcal{W}} \; x^\top \mu + \lambda\bigl(x^\top \Sig
 \]
 where $\mu$ and $\Sigma$ are the mean and covariance of player scores and $\sigma_{\delta,G}$ is the vector of covariances between each player's score and $G$. The term in parentheses is the variance of our score minus $G$, up to a constant. Even a strong lineup usually scores below $G$, so extra variance raises its chance of finishing above it: a positive $\lambda$ rewards variance, and penalizes lineups that score well only when the field does. We use the exact $\mu$ and $\Sigma$ of each score model and estimate $\sigma_{\delta,G}$ from the 1{,}000 generation draws.
 
-The objective is a binary quadratic program. Because $x$ is binary, $x_i^2 = x_i$, and each product $x_i x_j$ for the 312 correlated pairs can be replaced by a continuous $y_{ij}$ with the standard linear constraints ($y_{ij} \le x_i$, $y_{ij} \le x_j$ when its coefficient is positive; $y_{ij} \ge x_i + x_j - 1$ when negative), which reproduce $x_i x_j$ exactly at the optimum. The resulting mixed-integer linear program solves in under a second per $\lambda$ with the HiGHS solver (through SciPy). The 21 values of $\lambda$ give 7 distinct lineups with normal scores and 6 with lognormal scores. As $\lambda$ grows they trade projected points (from 102.7 down to 90.5 and 93.5) for lower covariance with $G$, mostly by stacking a quarterback with two or three of his receivers. $\lambda = 0$ gives the maximum-projection lineup.
+The objective is a binary quadratic program. Because $x$ is binary, $x_i^2 = x_i$, and each product $x_i x_j$ for the 312 correlated pairs can be replaced by a continuous $y_{ij}$ with the standard linear constraints ($y_{ij} \le x_i$, $y_{ij} \le x_j$ when its coefficient is positive; $y_{ij} \ge x_i + x_j - 1$ when negative), which reproduce $x_i x_j$ exactly at the optimum. The resulting mixed-integer linear program is solved with the HiGHS solver (through SciPy). The 21 values of $\lambda$ give 7 distinct lineups with normal scores and 6 with lognormal scores. As $\lambda$ grows they trade projected points (from 102.7 down to 90.5 and 93.5) for lower covariance with $G$, mostly by stacking a quarterback with two or three of his receivers. $\lambda = 0$ gives the maximum-projection lineup.
 
 \section{Choosing among the candidates}\label{sec:select}
 
@@ -156,7 +155,7 @@ Lognormal & 0 & 102.7 & 46 (6) & 217 (82) & 0.006 & $-3.97$ & 238 (141) \\
  & 0.02 & 100.7 & \textbf{2{,}047} (1{,}413) & 1{,}172 (422) & 11.2 & $\mathbf{-0.43}$ & 643 (245) \\
  & 0.03--0.04 & 99.9 & 1{,}045 (1{,}000) & 871 (249) & 16.2 & $-1.77$ & 546 (224) \\
  & 0.05--0.12 & 94.8 & 1{,}041 (1{,}000) & \textbf{1{,}338} (372) & 7.2 & $-2.15$ & 738 (264) \\
- & 0.13--0.20 & 93.5 & 38 (5) & 1{,}106 (345) & 0.0002 & $-3.65$ & 633 (245) \\
+ & 0.13--0.20 & 93.5 & 38 (5) & 1{,}106 (345) & $<$0.001 & $-3.65$ & 633 (245) \\
 \bottomrule
 \end{tabular}
 \caption{Every distinct mean--variance candidate. Proj.: projected points. Crude MC and IS: estimated expected payout in dollars per \$20 entry (SE) from the same 1{,}000 selection draws on the training field. Var.\ red.: (crude SE / IS SE)$^2$. U-CVaR: the score of Section~\ref{sec:select} in points. Test payout: average over the 10{,}000 test draws on the test field (SE). Bold: each rule's choice.}
@@ -165,7 +164,7 @@ Lognormal & 0 & 102.7 & 46 (6) & 217 (82) & 0.006 & $-3.97$ & 238 (141) \\
 
 \textbf{Crude Monte Carlo counts first-place wins.} Of the 13 crude estimates, 8 are close to \$1{,}000 with a standard error of \$1{,}000: each of those candidates won the \$1 million prize exactly once in the 1{,}000 selection draws, and the remaining \$38--77 comes from all its other finishes. The two candidates near \$2{,}000 won it twice and were chosen by crude Monte Carlo under both score models; the candidates that never won have estimates below \$70. The crude ranking therefore says little more than which candidate was lucky in one or two draws.
 
-\textbf{Importance sampling.} The weights average 0.984 (SE 0.036) with normal scores and 0.980 (SE 0.039) with lognormal scores, consistent with $\E_q w = 1$, and the effective sample size is 42\% and 39\% of the draws. The median variance reduction is 4.6 with normal scores (range 2.0--18.8 over the candidates that won at least once in the crude draws) and 9.2 with lognormal scores (7.2--32.4). The near-zero ratios in Table~\ref{tab:cand} are not real losses: they belong to candidates that never won a large prize in the crude draws, so their crude standard error of \$5--12 badly understates the uncertainty of a payout that is driven by rare large wins.
+\textbf{Importance sampling.} The weights average 0.984 (SE 0.036) with normal scores and 0.980 (SE 0.039) with lognormal scores, consistent with $\E_q w = 1$, and the effective sample size is 42\% and 39\% of the draws. The median variance reduction is 4.6 with normal scores (range 2.0--18.8 over the candidates that won at least once in the crude draws) and 9.2 with lognormal scores (7.2--32.4). The near-zero ratios in Table~\ref{tab:cand} are not real losses: they belong to candidates that never won first place in the crude draws, so their crude standard error of \$5--12 badly understates the uncertainty of a payout that is driven by rare large wins.
 
 \textbf{Choices.} With normal scores crude Monte Carlo chose $\lambda^* = 0.01$, while importance sampling and the upside-CVaR score both chose $\lambda^* = 0.04$. With lognormal scores crude Monte Carlo and the upside-CVaR score chose $\lambda^* = 0.02$ and importance sampling chose $\lambda^* = 0.05$. On the test contests the importance-sampling choice was the best candidate with lognormal scores, and within \$100 of the best, well inside the standard errors, with normal scores.
 
