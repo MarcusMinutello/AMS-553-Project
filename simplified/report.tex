@@ -85,6 +85,14 @@ Separate random-number streams, all spawned from one seed, keep construction, se
 \end{itemize}
 All lineups play the same contests (common random numbers), so comparisons between them are paired, and the normal and lognormal models use the same latent draws. Because there is one field per stage, every result is conditional on those two fields: the standard errors reflect the randomness of player scores, not of the field.
 
+\subsection{Acceptance--rejection}
+
+The opponent model of Section~2.2 draws each position independently, so the salary of a proposed lineup can be anything; only lineups between \$49{,}000 and \$50{,}000 are valid. We sample them by acceptance--rejection: proposals are generated in batches of 50{,}000, each is accepted if its salary falls in the window and rejected otherwise, and batches are added until $O = 32{,}100$ lineups are accepted. The accepted lineups are exact draws from the proposal distribution conditioned on a valid salary, with no weighting needed. The cost is the rejection rate: with 9.7\% of proposals accepted, each field takes about 330{,}000 proposals, which makes generating many large fields expensive.
+
+\subsection{Common random numbers}
+
+Within each stage, every lineup is scored on the same draws of the latent vector $Z$ (and the same field): the candidates share the 1{,}000 selection draws, and all strategies share the 10{,}000 test draws. The normal and lognormal models also use the same draws of $Z$, and the importance-sampling draws are the selection draws shifted, so they share them too. Common random numbers make comparisons paired: a difference between two lineups is computed draw by draw, so luck that is common to both cancels, and the two selection rules face exactly the same contests. Here the gain in precision was small. The standard error of each paired difference in Table~\ref{tab:test} (for example \$424 for importance sampling against maximum projection with normal scores) is almost the same as if the two lineups had been tested independently ($\sqrt{387^2 + 173^2} = \$424$), because payouts are dominated by \$1 million wins, and two different lineups rarely win first place in the same draw. The main value of common random numbers here is fairness: no rule or score model is helped or hurt by a luckier set of draws.
+
 \section{Lineup construction}\label{sec:methods}
 
 A lineup is a binary vector $x \in \{0,1\}^{80}$; $\mathcal{W}$ is the set of lineups that satisfy the roster rules and the salary cap. For a draw $s$, $\delta_s$ is the vector of player scores (the $X$ of Section~\ref{sec:model}, written $\delta$ as in~\cite{hs}) and $G_s$ the top-0.1\% score. For a top-heavy contest with a single entry, Algorithm~4 of~\cite{hs} solves, for each $\lambda$ in their grid $\Lambda = \{0, 0.01, \dots, 0.20\}$,
@@ -211,8 +219,7 @@ We measured the second effect with a separate check (its own random stream: 20 f
 
 \subsection{Larger selection budgets}\label{sec:budget}
 
-To see how the choices depend on the number of selection draws, we reran the selection with 1{,}000, 2{,}000 and 10{,}000 draws against the same training field, testing each choice on the same 10{,}000 test draws. These runs used a later version of the notebook that produced 8 distinct mean--variance candidates under each score model (against 7 and 6 above), so their lineups and payouts are not directly comparable with Tables~\ref{tab:cand} and~\ref{tab:test}; the maximum-projection lineup is the same in both.
-
+To see how the choices depend on the number of selection draws, we reran the selection with 1{,}000, 2{,}000 and 10{,}000 draws against the same training field, testing each choice on the same 10{,}000 test draws.
 \begin{table}[h]
 \centering
 \footnotesize
