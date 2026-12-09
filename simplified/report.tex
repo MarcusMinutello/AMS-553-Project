@@ -209,6 +209,35 @@ The returns in Table~\ref{tab:test}, from $+1{,}091\%$ to $+7{,}685\%$, are far 
 
 We measured the second effect with a separate check (its own random stream: 20 fields of 32{,}300 lineups and 100 draws each). In each field we held out 200 of the generated lineups and entered each as a single entry against the other 32{,}100, each counted ten times. A held-out lineup is drawn exactly like the field, so in a real contest its expected payout would be the fair share, \$17.31. It cashed in 24.7\% of contests (theory 24.7\%) and reached the top 0.1\% in 0.099\% and 0.090\% (theory 0.1\%), but its average payout was \$52.69 (SE 11.22) with normal scores and \$60.13 (SE 11.15) with lognormal scores, about three times the fair share ($p = 0.002$ and $p < 0.001$). The excess comes from first place. All strategies face the same inflated top prizes, but lineups that often finish near the top gain the most from it, so the ten-copy field may also exaggerate the differences between strategies.
 
+\subsection{Larger selection budgets}\label{sec:budget}
+
+To see how the choices depend on the number of selection draws, we reran the selection with 1{,}000, 2{,}000 and 10{,}000 draws against the same training field, testing each choice on the same 10{,}000 test draws. These runs used a later version of the notebook that produced 8 distinct mean--variance candidates under each score model (against 7 and 6 above), so their lineups and payouts are not directly comparable with Tables~\ref{tab:cand} and~\ref{tab:test}; the maximum-projection lineup is the same in both.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llccc}
+\toprule
+Scores & Rule & 1{,}000 draws & 2{,}000 draws & 10{,}000 draws \\
+\midrule
+Normal & Crude MC & 0.03: 859 (283) & 0.03: 859 (283) & 0.04: 1{,}657 (400) \\
+ & IS & 0.04: 1{,}657 (400) & 0.04: 1{,}657 (400) & 0.04: 1{,}657 (400) \\
+ & U-CVaR & 0.04: 1{,}657 (400) & 0.03: 859 (283) & 0.04: 1{,}657 (400) \\
+ & IS variance reduction (median) & 4.4 & 5.2 & 7.2 \\
+\addlinespace
+Lognormal & Crude MC & 0.03: 643 (245) & 0.03: 643 (245) & 0.04: 1{,}144 (331) \\
+ & IS & 0.07: 341 (173) & 0.03: 643 (245) & 0.04: 1{,}144 (331) \\
+ & U-CVaR & 0.04: 1{,}144 (331) & 0.03: 643 (245) & 0.04: 1{,}144 (331) \\
+ & IS variance reduction (median) & 6.0 & 4.2 & 9.5 \\
+\bottomrule
+\end{tabular}
+\caption{Choice of each rule by selection budget: $\lambda^*$: test payout in dollars per \$20 entry (SE) on the 10{,}000 test draws. Maximum projection earns 352 (173) with normal and 238 (141) with lognormal scores.}
+\label{tab:budget}
+\end{table}
+
+Table~\ref{tab:budget} shows that with 10{,}000 selection draws all three rules agree on $\lambda^* = 0.04$ under both score models, and that lineup is the best of their choices on the test draws (\$1{,}657 and \$1{,}144). With normal scores importance sampling chose it at every budget, while crude Monte Carlo needed 10{,}000 draws to find it. With lognormal scores no rule was stable at small budgets: importance sampling chose $\lambda = 0.07$ at 1{,}000 draws, which earned \$341, and the upside-CVaR score happened to choose the best lineup. The median variance reduction of importance sampling grows with the budget, to 7.2 and 9.5 at 10{,}000 draws, but is not monotone, as expected when it is estimated from a few rare wins.
+
 \section{Conclusions}\label{sec:conclusions}
 
 We asked whether choosing Haugh and Singal's risk weight $\lambda$ by importance sampling, or by an upper-tail score relative to the field, picks a better lineup than crude Monte Carlo, and whether the chosen lineups beat maximum projection. In a contest the size of the 2017 Millionaire Maker, a single \$1 million prize dominates every payout estimate, so crude Monte Carlo with 1{,}000 contests ranks the candidates essentially by how many times each happened to finish first. Importance sampling that shifts player scores toward weeks in which each candidate beats the field, mixed with unshifted draws, estimates all candidates at once without bias and with a median of 4.6 to 9.2 times less variance. Its choice was the best or nearly the best candidate on 10{,}000 independent test contests, and with normal scores it beat maximum projection significantly. The upside-CVaR score, which needs no payouts at all, matched one of the payout-based choices under each score model. With right-skewed scores every difference from maximum projection was in the same direction but none was significant.
