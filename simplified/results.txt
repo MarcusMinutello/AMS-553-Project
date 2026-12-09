@@ -1,0 +1,47 @@
+N_SELECT_DRAWS = 1000
+
+Table 1 — Crude MC / IS variance reduction (distinct candidates)
+distribution	candidates	valid_ratios	median_VR	min_VR	max_VR
+0	normal	8	8	4.405	0.0	18.945
+1	lognormal	8	8	6.000	0.0	24.313
+Table 2 — Independent test payout per $20 entry
+mv_lambda	payout	SE
+distribution	lognormal	normal	lognormal	normal	lognormal	normal
+strategy						
+Mean-variance + crude MC	0.03	0.03	642.908	858.632	244.887	282.746
+Mean-variance + IS	0.07	0.04	340.780	1657.306	173.201	399.690
+Mean-variance + U-CVaR	0.04	0.04	1144.474	1657.306	331.492	399.690
+Max projection	0.00	0.00	238.294	352.160	141.418	173.197
+
+N_SELECT_DRAWS = 2000
+
+Table 1 — Crude MC / IS variance reduction (distinct candidates)
+distribution	candidates	valid_ratios	median_VR	min_VR	max_VR
+0	normal	8	8	5.228	3.594	20.426
+1	lognormal	8	8	4.214	0.000	34.407
+Table 2 — Independent test payout per $20 entry
+mv_lambda	payout	SE
+distribution	lognormal	normal	lognormal	normal	lognormal	normal
+strategy						
+Mean-variance + crude MC	0.03	0.03	642.908	858.632	244.887	282.746
+Mean-variance + IS	0.03	0.04	642.908	1657.306	244.887	399.690
+Mean-variance + U-CVaR	0.03	0.03	642.908	858.632	244.887	282.746
+Max projection	0.00	0.00	238.294	352.160	141.418	173.197
+
+
+N_SELECT_DRAWS = 10000
+
+Table 1 — Crude MC / IS variance reduction (distinct candidates)
+distribution	candidates	valid_ratios	median_VR	min_VR	max_VR
+0	normal	8	8	7.191	2.018	19.130
+1	lognormal	8	8	9.541	0.001	14.977
+Table 2 — Independent test payout per $20 entry
+mv_lambda	payout	SE
+distribution	lognormal	normal	lognormal	normal	lognormal	normal
+strategy						
+Mean-variance + crude MC	0.04	0.04	1144.474	1657.306	331.492	399.690
+Mean-variance + IS	0.04	0.04	1144.474	1657.306	331.492	399.690
+Mean-variance + U-CVaR	0.04	0.04	1144.474	1657.306	331.492	399.690
+Max projection	0.00	0.00	238.294	352.160	141.418	173.197
+
+
