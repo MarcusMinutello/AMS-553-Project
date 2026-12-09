@@ -1,0 +1,223 @@
+% Results from saved outputs of DFS_three_tables_pure_IS.ipynb.
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[font=small,skip=4pt]{caption}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\usepackage[compact]{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ucvar}{\operatorname{U\text{-}CVaR}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\title{Playing for the Best-Case Scenario:\\[2pt]
+\large Simulating a Large-Field Daily Fantasy Sports Contest\\ and Choosing Lineups by Importance Sampling}
+\author{Benjamin Minkin \and Marcus Minutello \and Alex Dolce}
+\date{AMS 553 / CSE 529: Simulation and Modeling, December 2026}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+Large-field daily fantasy sports contests concentrate prizes in rare high finishes, making expected payout difficult to estimate by crude Monte Carlo. We compare crude Monte Carlo and importance sampling for selecting the best candidate lineups under normal and lognormal player score distributions. We also consider mean–upside-CVaR as an alternative selection rule. With 1,000 selection draws, median estimated variance reduction is 9.614 and 5.165, respectively. Importance sampling selects lineups with test payouts of \$1,547 and \$1,144, compared to \$859 and \$643 for crude Monte Carlo. At 10,000 selection draws, all three rules agree within each score model. The results suggest that importance sampling improves estimation and can improve selection at limited budgets, although the simplified opponent model inflates payouts.
+\end{abstract}
+\section{Introduction}
+In a DraftKings Millionaire Maker daily fantasy sports (DFS) NFL contest, each entry picks nine players (a quarterback, two running backs, three wide receivers, a tight end, a flex RB/WR/TE and a team defense) whose salaries fall roughly in line with expected fantasy points (the player's \emph{projection}). An entry's score is the sum of its players' fantasy points on one Sunday's games. This contest often attracts hundreds of thousands of entries and has a prize pool in the millions of dollars. The payout is top-heavy meaning the largest prizes go to a small fraction of entries. Since payouts depend on \emph{rank}, what matters is the probability of an exceptional rank, not the mean point projection. A common strategy selects a quarterback and his own receivers. Since they succeed together, pairing them (``stacking'') raises the variance of a lineup's score. Additionally, selecting less popular players can be valuable as a popular player's big game lifts the whole field while an unpopular player's lifts only the few lineups that chose him.
+
+Haugh and Singal~\cite{hs} model this setting directly. They simulate opponents' lineups with an ownership model and show that, under a normal approximation, maximizing expected payout in a top-heavy contest reduces to a series of mean--variance problems indexed by a risk weight~$\lambda$. These solutions become candidates whose best member is picked by Monte Carlo simulation. 
+
+Our question is whether choosing the best candidate (i.e. $\lambda$) by importance sampling picks a better mean--variance lineup than crude Monte Carlo, and whether the chosen lineups beat the maximum-projection lineup ($\lambda=0$), under normal and even right-skewed player scores.
+
+\section{Simulation model}
+\subsection{Player scores and roster constraints}
+The simulation uses synthetic data included precomputed player salaries, positions, means $\mu_i$, standard deviations $\sigma_i$, and a latent correlation matrix $R$. For real competitions, this data is either known or may be purchased from a vendor. A lineup contains one quarterback, one defense, two running backs, three receivers, one tight end and a flex RB/WR/TE, with a salary cap of \$50,000.
+
+Let $Z\sim N(0,R)$. Normal scores are $X_i=\mu_i+\sigma_i Z_i$. Lognormal scores are
+\[
+ s_i^2=\log(1+\sigma_i^2/\mu_i^2),\quad m_i=\log\mu_i-s_i^2/2,\quad X_i=\exp(m_i+s_iZ_i).
+\]
+Both models have the same marginal means and standard deviations. Their exact covariances are
+\[
+ \Sigma^{\rm N}_{ij}=\sigma_i\sigma_jR_{ij},\qquad
+ \Sigma^{\rm LN}_{ij}=\mu_i\mu_j(\exp(s_i s_jR_{ij})-1).
+\]
+The lognormal model is right-skewed. This distribution was selected based on intuition about fantasy points. Players can earn few points on average and have occasional huge games. However, we have not run any statistical test to show that historical data matches this distribution.
+
+\subsection{Opponent generation and acceptance--rejection}
+ Following the ownership-model approach of Haugh and Singal~\cite{hs}, each field draws position-specific probabilities. Players are sampled without replacement using rankings. The flex is RB, WR or TE with probabilities 0.45, 0.45 and 0.10. With probability 0.35 the proposal attempts to stack the quarterback with his top receiver.
+
+Acceptance--rejection enforces the opponent salary window of \$49,000--\$50,000. This is done in an attempt to create realistically smart opponents but this rule may hurt the diversity of opponent teams. Meanwhile, our strategy's candidates have no salary floor. Proposals are generated in batches of 50,000 and accepted until 32,100 valid lineups are obtained. Each represents ten identical entries, giving 321,000 opponents and one strategy selected entry. This number was selected to match the competition mentioned in the next paragraph.
+
+
+\subsection{Contest payouts}
+We use the 2017 Millionaire Maker prize schedule~\cite{ffn}: \$20 per entry, \$1 million for first place and prizes through rank 79,306. Ties receive averaged payouts. Each candidate plays individually against the field. 
+
+\subsection{Experimental design and common random numbers}
+Four random streams separate: field generation, candidate construction, candidate selection, and testing. One training field and one independent test field are used. Candidate generation uses 10,000 draws; selection uses 1,000 in the primary experiment and 2,000 and 10,000 in further analysis. All candidates are evaluated on the same 10,000 independent test draws.
+
+Common random numbers are shared across candidates and score models. Importance sampling shifts the same base Gaussian draws used by crude Monte Carlo. Test comparisons are likewise paired.
+
+
+\section{Lineup construction and selection}
+\subsection{Mean--variance candidates}
+Let $x$ be a binary roster vector, $\mathcal W$ the feasible roster set and $G$ the score of the 33rd-highest generated opponent, (a proxy for the top-0.1\% threshold). We generate a candidate for each $\lambda\in\{0,0.01,\ldots,0.20\}$ by solving the mean-variance optimization problem
+\[
+ x_\lambda=\argmax_{x\in\mathcal W}\{x^\top\mu+\lambda(x^\top\Sigma x-2x^\top\operatorname{Cov}(X,G))\}.
+\]
+The purpose of the $\lambda$ parameter is to balance expected
+fantasy points against the variance of the lineup's score
+relative to the field threshold. As $\lambda$ increases, more weight is placed on relative score variance, which can increase the probability of exceptional finishes. Removing duplicates leaves eight candidates per  model. The $\lambda=0$
+solution is the maximum-projection lineup, which maximizes expected fantasy points.
+
+\subsection{Crude Monte Carlo}
+For candidate $k$, let $f_k(Z)$ be its payout against the training field. Crude Monte Carlo estimates expected payout by
+\[
+ \widehat V_{k,\rm MC}=\frac{1}{n}\sum_{d=1}^n f_k(Z_d),\qquad Z_d\sim N(0,R).
+\]
+The candidate with the largest estimate is selected. One million-dollar win adds \$1,000 to an estimate based on 1,000 draws, making rankings sensitive to rare events in this top-heavy structure.
+
+\subsection{Importance sampling}
+
+The purpose of importance sampling is to improve the
+estimation of quantities driven by rare events. In this case,
+we are interested in rare events where our lineup performs
+exceptionally well relative to the field. To simulate these
+events more frequently, we identify a favorable direction
+in the multivariate distribution. We do this by finding the gradient of our lineup's score relative to the average field score, using player ownership. We then account for correlations between players and shift the sampling distribution in this favorable direction.
+
+Let $o_i$ be the fraction of generated opponents owning player $i$.
+The gradient of candidate $k$'s score minus the average field score
+at $Z=0$ is
+\[
+a_{k,i} = (x_{k,i} - o_i)g_i,
+\qquad
+g_i =
+\begin{cases}
+\sigma_i, & \text{normal}, \\
+s_i e^{m_i}, & \text{lognormal}.
+\end{cases}
+\]
+
+The shift $\theta_k=2Ra_k/\sqrt{a_k^\top Ra_k}$ raises the mean by two standard deviations. 
+
+With $K$ distinct candidates, the proposal density is an equally weighted mixture of shifted Gaussians:
+\[
+ q(z)=K^{-1}\sum_{k=1}^K\varphi_R(z-\theta_k),
+\]
+where $\varphi_R$ is the $N(0,R)$ density. Each draw chooses a component uniformly and adds its shift to a base Gaussian draw. The likelihood ratio is
+\[
+ w(z)=\frac{\varphi_R(z)}{q(z)}=\left[\frac1K\sum_{k=1}^K\exp\left(\theta_k^\top R^{-1}z-\tfrac12\theta_k^\top R^{-1}\theta_k\right)\right]^{-1}.
+\]
+The proposal has full support, so the estimate
+\[
+ \widehat V_{k,\rm IS}=n^{-1}\sum_{d=1}^n f_k(Z_d)w(Z_d),\qquad Z_d\sim q,
+\]
+is unbiased conditional on the field and candidates. All candidates use the same weighted draws. Variance reduction is not guaranteed.
+
+
+\subsection{Mean--upside-CVaR}
+Due to the importance of tail events, we chose to include a CVaR style metric to evaluate candidate teams. This method will be especially interesting to compare with the paper's methodology in the lognormal case where mean and variance alone cannot describe the shape of the distribution. The upper-tail counterpart of conditional value-at-risk~\cite{ru} averages the largest 5\% of observed score gaps. The selection score is
+\[
+ 0.01x^\top\mu+0.99\ucvar_{0.95}(x^\top X-G).
+\]
+Unlike the other methods, it  does not use payouts. Rather, it selects among the same candidates using tail points-scored instead of dollars earned.
+
+\section{Results}
+\subsection{Estimation precision at 1,000 draws}
+Standard errors (SE) are sample standard deviations of payouts or weighted payouts divided by $\sqrt n$. Estimated variance reduction (VR) is $(\mathrm{SE}_{\rm MC}/\mathrm{SE}_{\rm IS})^2$; values above one favor IS.
+
+
+\begin{table}[!htbp]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Scores & $\lambda$ & Proj. & Crude MC & IS & VR & U-CVaR & Test payout \\
+\midrule
+Normal & 0.00--0.01 & 102.7 & 1,060 (1,000) & 1,351 (355) & 7.931 & 0.15 & 352 (173) \\
+ & 0.02 & 102.4 & 2,045 (1,413) & 797 (238) & 35.412 & -0.99 & 752 (264) \\
+ & 0.03 & 100.7 & 2,085 (1,413) & 1,819 (421) & 11.297 & 2.34 & 859 (283) \\
+ & 0.04--0.11 & 98.9 & 2,084 (1,413) & 2,279 (579) & 5.963 & 2.88 & 1,657 (400) \\
+ & 0.12 & 94.8 & 62 (12) & 2,486 (576) & 0.000 & 0.46 & 1,547 (387) \\
+ & 0.13 & 93.5 & 1,047 (1,000) & 1,518 (290) & 11.903 & -1.03 & 1,140 (331) \\
+ & 0.14--0.16 & 91.0 & 29 (4) & 814 (209) & 0.000 & -4.42 & 534 (224) \\
+ & 0.17--0.20 & 90.5 & 1,034 (1,000) & 1,225 (289) & 11.971 & -5.15 & 436 (200) \\
+Lognormal & 0.00--0.02 & 102.7 & 46 (6) & 502 (209) & 0.001 & -3.97 & 238 (141) \\
+ & 0.03 & 100.7 & 2,047 (1,413) & 452 (125) & 127.272 & -0.43 & 643 (245) \\
+ & 0.04--0.06 & 98.9 & 1,063 (1,000) & 2,315 (671) & 2.224 & -0.42 & 1,144 (331) \\
+ & 0.07 & 95.7 & 2,041 (1,413) & 1,610 (496) & 8.105 & -1.86 & 341 (173) \\
+ & 0.08 & 94.5 & 1,041 (1,000) & 988 (242) & 17.051 & -3.42 & 335 (173) \\
+ & 0.09--0.10 & 93.5 & 38 (5) & 694 (167) & 0.001 & -3.65 & 633 (245) \\
+ & 0.11 & 91.0 & 33 (8) & 697 (168) & 0.002 & -5.74 & 329 (173) \\
+ & 0.12--0.20 & 90.5 & 1,028 (1,000) & 733 (184) & 29.639 & -6.61 & 230 (141) \\
+\bottomrule
+\end{tabular}
+\caption{All distinct candidates at 1,000 selection draws. Payouts in dollars per entry (SE); projection and U-CVaR in points. VR is rounded to three decimals. Parentheses surround SE values.}
+\end{table}
+
+The median VR is 9.614 for normal scores and 5.165 for lognormal scores. Six of eight normal candidates and five of eight lognormal candidates have VR above one. Near-zero VR values occur where crude estimates have very small observed standard errors. They do not establish that importance or crude sampling is truly more precise.
+
+\subsection{Independent test results}
+\begin{table}[!htbp]
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Scores & Rule & $\lambda^*$ & Proj. & Payout (SE) & ROI & Cash & Top & Wins & $\Delta$ ($p$) \\
+\midrule
+Normal & Crude MC & 0.03 & 100.7 & 859 (283) & 4,193.2 & 49.14 & 1.45 & 8 & +506 (0.126)   \\
+ & IS & 0.12 & 94.8 & 1,547 (387) & 7,633.0 & 39.37 & 1.23 & 15 & +1,194 (0.00487)   \\
+ & U-CVaR & 0.04 & 98.9 & 1,657 (400) & 8,186.5 & 45.92 & 1.57 & 16 & +1,305 (0.00275)   \\
+ & Max proj. & 0.00 & 102.7 & 352 (173) & 1,660.8 & 53.38 & 1.19 & 3 & ---   \\
+Lognormal & Crude MC & 0.03 & 100.7 & 643 (245) & 3,114.5 & 48.84 & 0.80 & 6 & +405 (0.152)   \\
+ & IS & 0.04 & 98.9 & 1,144 (331) & 5,622.4 & 44.34 & 1.04 & 11 & +906 (0.0119)   \\
+ & U-CVaR & 0.04 & 98.9 & 1,144 (331) & 5,622.4 & 44.34 & 1.04 & 11 & +906 (0.0119)   \\
+ & Max proj. & 0.00 & 102.7 & 238 (141) & 1,091.5 & 53.30 & 0.68 & 2 & ---   \\
+\bottomrule
+\end{tabular}
+\caption{Independent test results at 1,000 selection draws. ROI, cash and top-0.1\% rates are percentages. Top uses best rank in a tie; wins counts full million-dollar prizes. $\Delta$ is paired dollar difference from maximum projection, with unadjusted $p$-value.}
+\end{table}
+
+At 1,000 selection draws IS chooses $\lambda=0.12$ for normal scores and $0.04$ for lognormal scores, while crude MC chooses $0.03$ in both. IS has higher observed test payouts than crude MC: \$1,547 versus \$859 and \$1,144 versus \$643. U-CVaR chooses the highest test-payout candidate under normal scores (\$1,657) and matches IS under lognormal scores. Improved estimation precision does not guarantee the best selection.
+
+IS and U-CVaR have nominal $p$-values below 0.05 in both models, whereas crude MC does not. Rare wins also warrant caution in interpreting the tests. IS cashes less often than maximum projection but wins the million-dollar prize more often (15 versus 3 normal; 11 versus 2 lognormal).
+
+\subsection{Sensitivity to selection budget}
+\begin{table}[!htbp]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Scores & Rule & 1,000 draws & 2,000 draws & 10,000 draws \\
+\midrule
+Normal & Crude MC & 0.03: 859 (283) & 0.03: 859 (283) & 0.04: 1,657 (400) \\
+ & IS & 0.12: 1,547 (387) & 0.04: 1,657 (400) & 0.04: 1,657 (400) \\
+ & U-CVaR & 0.04: 1,657 (400) & 0.03: 859 (283) & 0.04: 1,657 (400) \\
+ & Max projection & 0.00: 352 (173) & 0.00: 352 (173) & 0.00: 352 (173) \\
+ & Median VR & 9.614 & 9.909 & 8.053 \\
+Lognormal & Crude MC & 0.03: 643 (245) & 0.03: 643 (245) & 0.04: 1,144 (331) \\
+ & IS & 0.04: 1,144 (331) & 0.04: 1,144 (331) & 0.04: 1,144 (331) \\
+ & U-CVaR & 0.04: 1,144 (331) & 0.03: 643 (245) & 0.04: 1,144 (331) \\
+ & Max projection & 0.00: 238 (141) & 0.00: 238 (141) & 0.00: 238 (141) \\
+ & Median VR & 5.165 & 5.703 & 12.811 \\
+\bottomrule
+\end{tabular}
+\caption{Selection budget comparison. Entries show $\lambda^*$: test payout (SE), except median VR rows. All budgets share the same test contests.}
+\end{table}
+
+At 2,000 draws IS selects $0.04$ in both models while crude MC and U-CVaR select $0.03$. At 10,000 draws all three agree on $0.04$, the highest observed test-payout candidate in each model. This is both unexpected and consistent with improved estimation at larger budgets, but does not prove convergence or optimality.
+
+
+\section{Conclusions and limitations}
+Importance sampling improves median estimated payout precision at all tested budgets and selects lineups with higher observed test payouts than crude MC at 1,000 and 2,000 draws. At 10,000 draws the selection advantage disappears because all three rules agree. This is particularly interesting as mean-variance and U-CVaR have different objectives. U-CVaR remains competitive, despite its score using points rather than payout.
+
+It is important to note that absolute returns are not realistic forecasts. The synthetic ownership model is not calibrated to real data, and ten identical copies of each generated opponent reduce the number of independently generated lineups that must be beaten. This can inflate payouts and distort strategy comparisons. Additionally, using only one training field and one test field leaves field-to-field variation and selection reliability unmeasured. Large test standard errors and potentially large IS weights warrant caution. Equal draw counts also do not establish equal runtime. The evidence supports improved estimation and promising selection at limited budgets in this simulation, not a general claim of real-world profitability.
+
+\begin{thebibliography}{9}\footnotesize\setlength\itemsep{0pt}\raggedright
+\bibitem{hs} M.~B. Haugh and R.~Singal. How to play fantasy sports strategically (and win). Working paper, version of May~23, 2019.
+\bibitem{ru} R.~T. Rockafellar and S.~Uryasev. Optimization of conditional value-at-risk. \emph{Journal of Risk}, 2(3):21--41, 2000.
+\bibitem{ffn} FFNation. 2017 Millionaire Maker payout table. \url{https://ffnation.com/draftkings-nfl-million-dollar-winning-lineups-2017/}
+\end{thebibliography}
+
+\end{document}
